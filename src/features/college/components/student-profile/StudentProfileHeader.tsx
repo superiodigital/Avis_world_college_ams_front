@@ -72,7 +72,7 @@ export const StudentProfileHeader: React.FC<StudentProfileHeaderProps> = ({ stud
     return () => window.removeEventListener("keydown", handleKeyDown);
   }, [isZoomModalOpen]);
 
-  const rawStatus = student.status || "Enrolled";
+  const rawStatus = student.status || "—";
   const normalizedStatus = rawStatus.charAt(0).toUpperCase() + rawStatus.slice(1).toLowerCase();
   const statusStyle = STUDENT_STATUS_CONFIG[normalizedStatus] || STUDENT_STATUS_CONFIG.Enrolled;
 
@@ -86,7 +86,7 @@ export const StudentProfileHeader: React.FC<StudentProfileHeaderProps> = ({ stud
 
   const handleCopyEmail = (e: React.MouseEvent) => {
     e.stopPropagation();
-    const mail = student.email || "misriyasalim6@gmail.com";
+    const mail = student.email || "—";
     navigator.clipboard.writeText(mail);
     setCopiedEmail(true);
     toast.success("Email copied to clipboard");
@@ -95,7 +95,7 @@ export const StudentProfileHeader: React.FC<StudentProfileHeaderProps> = ({ stud
 
   const handleCopyPhone = (e: React.MouseEvent) => {
     e.stopPropagation();
-    const phone = student.singaporePhone || student.phone || "9562941863";
+    const phone = student.singaporePhone || student.phone || "—";
     navigator.clipboard.writeText(phone);
     setCopiedPhone(true);
     toast.success("Phone number copied to clipboard");
@@ -197,10 +197,10 @@ export const StudentProfileHeader: React.FC<StudentProfileHeaderProps> = ({ stud
                   <div className="group inline-flex items-center gap-1.5 rounded-lg border border-brand-border/80 bg-white px-2 py-0.5 text-text-secondary hover:border-burgundy-primary/30">
                     <Mail className="h-3 w-3 text-burgundy-primary" />
                     <a
-                      href={`mailto:${student.email || "misriyasalim6@gmail.com"}`}
+                      href={`mailto:${student.email || "—"}`}
                       className="font-mono text-[11px] text-text-secondary hover:text-burgundy-primary hover:underline"
                     >
-                      {student.email || "misriyasalim6@gmail.com"}
+                      {student.email || "—"}
                     </a>
                     <button
                       type="button"
@@ -216,10 +216,10 @@ export const StudentProfileHeader: React.FC<StudentProfileHeaderProps> = ({ stud
                   <div className="group inline-flex items-center gap-1.5 rounded-lg border border-brand-border/80 bg-white px-2 py-0.5 text-text-secondary hover:border-burgundy-primary/30">
                     <Phone className="h-3 w-3 text-emerald-600" />
                     <a
-                      href={`tel:${student.singaporePhone || student.phone || "9562941863"}`}
+                      href={`tel:${student.singaporePhone || student.phone || "—"}`}
                       className="font-mono text-[11px] text-text-secondary hover:text-burgundy-primary"
                     >
-                      {student.singaporePhone || student.phone || "9562941863"}
+                      {student.singaporePhone || student.phone || "—"}
                     </a>
                     <button
                       type="button"

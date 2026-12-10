@@ -7,11 +7,14 @@ import { Button } from "@/components/ui/Button";
 import { Tabs, TabItem } from "@/components/ui/Tabs";
 import { DeleteModal } from "@/components/ui/DeleteModal";
 import { toast } from "@/components/common/ToastMessage";
-import { safeStorage } from "@/lib/security";
+import { apiClient } from "@/services/api/apiClient";
+import { students, mapStudent, apiMessage } from "@/services/ams";
+import { useApiQuery } from "@/hooks/useApiQuery";
+import { AsyncStateView } from "@/components/common/AsyncStateView";
 import { dashboardContainerVariants, dashboardSectionVariants } from "@/components/animations/transitions";
 import { CollegeStudent } from "./types";
-import { initialStudentsData } from "./data/collegeTabData";
-import { defaultStudentProfile, StudentDriveLink } from "./data/defaultStudentProfile";
+
+
 import {
   StudentProfileHeader,
   AddGoogleDriveLinkModal,
@@ -22,7 +25,7 @@ import {
   StudentOverviewDossierCard,
 } from "./components/student-profile";
 
-const STORAGE_KEY = "ams_college_students_list";
+
 
 type TabViewId = "student-information" | "documents" | "contracts";
 
@@ -48,42 +51,21 @@ export const StudentProfilePage: React.FC = () => {
     return rawId;
   }, [params]);
 
-  // Load students list from persistent storage
-  const [studentsList, setStudentsList] = useState<CollegeStudent[]>(() => {
-    return safeStorage.getItem<CollegeStudent[]>(STORAGE_KEY, initialStudentsData);
-  });
-
-  // Find targeted student or default to standard student profile
-  const matchedStudent = useMemo(() => {
-    if (!routeStudentId) return defaultStudentProfile;
-    const lowerTarget = routeStudentId.toLowerCase().trim();
-    const decodedTarget = decodeURIComponent(routeStudentId).toLowerCase().trim();
-
-    const found = studentsList.find((s) => {
-      const sId = (s.studentId || "").toLowerCase().trim();
-      const dbId = (s.id || "").toLowerCase().trim();
-      return sId === lowerTarget || sId === decodedTarget || dbId === lowerTarget || dbId === decodedTarget;
-    });
-
-    if (found) return found;
-
-    // Fallback: check if target matches default student
-    if (lowerTarget.includes("atcg624") || lowerTarget.includes("misriya") || decodedTarget.includes("atcg624")) {
-      return defaultStudentProfile;
+  const { data: matchedStudent, loading, error, reload } = useApiQuery(async () => {
+    let id = routeStudentId;
+    if (!/^[a-f0-9]{24}$/i.test(id)) {
+      const list = await students.list();
+      const found = list.find(s => s.studentId === decodeURIComponent(id));
+      if (!found) throw new Error("Student not found.");
+      id = found.id;
     }
-
-    return defaultStudentProfile;
-  }, [studentsList, routeStudentId]);
-
-  // Active student state
-  const [currentStudent, setCurrentStudent] = useState<CollegeStudent>(matchedStudent);
-
-  // Sync state if matched student changes externally
-  useEffect(() => {
-    if (matchedStudent) {
-      setCurrentStudent(matchedStudent);
-    }
-  }, [matchedStudent]);
+    const response = await apiClient.get<{ student: Record<string, any> }>(`/api/admin/student/${encodeURIComponent(id)}`);
+    const summary = await apiClient.get<Record<string, any>>(`/api/admin/dashboard/student-summary/${id}`);
+    return { ...mapStudent(response.student), attendanceCount: summary.attendancePercentage == null ? undefined : summary.attendancePercentage + "%", leaveCount: summary.approvedLeaves + summary.pendingLeaves, performanceCount: summary.grade || undefined };
+  }, [routeStudentId]);
+  const [currentStudent, setCurrentStudent] = useState<CollegeStudent>({ id: "", studentId: "", name: "", avatar: "", email: "", phone: "", course: "", courseCode: "", category: "", intake: "", status: "", nationality: "", joinedDate: "" });
+  const studentsList = matchedStudent ? [matchedStudent] : [];
+  useEffect(() => { if (matchedStudent) setCurrentStudent(matchedStudent); }, [matchedStudent]);
 
   // Modal visibility states
   const [isEditModalOpen, setIsEditModalOpen] = useState(false);
@@ -91,66 +73,28 @@ export const StudentProfilePage: React.FC = () => {
   const [isAddDriveLinkModalOpen, setIsAddDriveLinkModalOpen] = useState(false);
   const [isProgressiveCourseModalOpen, setIsProgressiveCourseModalOpen] = useState(false);
 
-  // Helper to persist student changes to storage
-  const persistStudent = useCallback(
-    (updated: CollegeStudent) => {
-      setCurrentStudent(updated);
-
-      const existsInList = studentsList.some((s) => s.id === updated.id || s.studentId === updated.studentId);
-
-      let newList: CollegeStudent[];
-      if (existsInList) {
-        newList = studentsList.map((s) => (s.id === updated.id || s.studentId === updated.studentId ? updated : s));
-      } else {
-        newList = [updated, ...studentsList];
-      }
-
-      setStudentsList(newList);
-      safeStorage.setItem(STORAGE_KEY, newList);
-      window.dispatchEvent(new Event("ams_students_updated"));
-    },
-    [studentsList],
-  );
+  const persistStudent = useCallback(async (updated: CollegeStudent) => {
+    try {
+      await students.save(updated, false);
+      await reload();
+      toast.success("Student profile saved.");
+    } catch (error) { toast.error("Unable to update student", { description: apiMessage(error) }); return false; }
+  }, [reload]);
 
   // Status Change Handler
-  const handleStatusChange = (newStatus: string) => {
-    const updated: CollegeStudent = {
-      ...currentStudent,
-      status: newStatus,
-      editedAt: new Date().toLocaleString("en-US", {
-        month: "long",
-        day: "numeric",
-        year: "numeric",
-        hour: "numeric",
-        minute: "2-digit",
-        hour12: true,
-      }),
-    };
-    persistStudent(updated);
-    toast.success(`Student status changed to "${newStatus}"`);
+  const handleStatusChange = async (status: string) => {
+    try { await apiClient.put(`/api/admin/update-status/${currentStudent.id}`, { status }); await reload(); toast.success("Student status updated."); }
+    catch (error) { toast.error("Unable to change status", { description: apiMessage(error) }); }
   };
 
   // Progressive Course Type Change Handler
-  const handleSaveProgressiveCourse = (newCourseType: string) => {
-    const updated: CollegeStudent = {
-      ...currentStudent,
-      courseType: newCourseType,
-      editedAt: new Date().toLocaleString("en-US", {
-        month: "long",
-        day: "numeric",
-        year: "numeric",
-        hour: "numeric",
-        minute: "2-digit",
-        hour12: true,
-      }),
-    };
-    persistStudent(updated);
-    setIsProgressiveCourseModalOpen(false);
-    toast.success(`Course type updated to "${newCourseType}"`);
+  const handleSaveProgressiveCourse = async (_newCourseType: string) => {
+    toast.info("Select the destination course and payment scheme in Edit Student before changing enrollment. The upgrade API requires those details.");
+    return false;
   };
 
   // Avatar Image Change Handler
-  const handleAvatarChange = (newUrl: string) => {
+  const handleAvatarChange = async (newUrl: string) => {
     const updated: CollegeStudent = {
       ...currentStudent,
       avatar: newUrl,
@@ -163,58 +107,23 @@ export const StudentProfilePage: React.FC = () => {
         hour12: true,
       }),
     };
-    persistStudent(updated);
+    if (await persistStudent(updated) === false) return false;
   };
 
   // Delete Student Handler
-  const handleConfirmDelete = () => {
-    const filteredList = studentsList.filter((s) => s.id !== currentStudent.id && s.studentId !== currentStudent.studentId);
-    setStudentsList(filteredList);
-    safeStorage.setItem(STORAGE_KEY, filteredList);
-    window.dispatchEvent(new Event("ams_students_updated"));
-    setIsDeleteModalOpen(false);
-    toast.success(`Student "${currentStudent.name}" (${currentStudent.studentId}) was deleted`);
-    navigate("/college");
+  const handleConfirmDelete = async () => {
+    try { await students.remove(currentStudent.id); setIsDeleteModalOpen(false); navigate("/college"); }
+    catch (error) { toast.error("Unable to delete student", { description: apiMessage(error) }); return false; }
   };
 
   // Add Google Drive Link Handler
-  const handleAddDriveLink = (newLink: { title: string; url: string; category?: string }) => {
-    const links = currentStudent.googleDriveLinks || [];
-    const createdLink: StudentDriveLink = {
-      id: `gdrive-${Date.now()}`,
-      title: newLink.title,
-      url: newLink.url,
-      category: newLink.category || "General",
-      addedDate: new Date().toLocaleDateString("en-US", {
-        month: "short",
-        day: "numeric",
-        year: "numeric",
-      }),
-    };
-    const updated: CollegeStudent = {
-      ...currentStudent,
-      googleDriveLinks: [...links, createdLink],
-      editedAt: new Date().toLocaleString("en-US", {
-        month: "long",
-        day: "numeric",
-        year: "numeric",
-        hour: "numeric",
-        minute: "2-digit",
-        hour12: true,
-      }),
-    };
-    persistStudent(updated);
+  const handleAddDriveLink = async (link: { title: string; url: string; category?: string }) => {
+    try { await apiClient.post(`/api/admin/add-document/${currentStudent.id}`, { name: link.title, url: link.url, type: link.category || "General" }); await reload(); }
+    catch (error) { toast.error("Unable to add link", { description: apiMessage(error) }); return false; }
   };
-
-  // Remove Google Drive Link Handler
-  const handleRemoveDriveLink = (linkId: string) => {
-    const links = currentStudent.googleDriveLinks || [];
-    const updated: CollegeStudent = {
-      ...currentStudent,
-      googleDriveLinks: links.filter((l) => l.id !== linkId),
-    };
-    persistStudent(updated);
-    toast.info("Google Drive link removed");
+  const handleRemoveDriveLink = async (id: string) => {
+    try { await apiClient.delete(`/api/admin/delete-document/${currentStudent.id}/${id}`); await reload(); }
+    catch (error) { toast.error("Unable to remove link", { description: apiMessage(error) }); }
   };
 
   const driveLinksCount = (currentStudent.googleDriveLinks || []).length;
@@ -281,6 +190,8 @@ export const StudentProfilePage: React.FC = () => {
         exit: { opacity: 0, y: -8, scale: 0.995 },
         transition: { duration: 0.24, ease: [0.16, 1, 0.3, 1] },
       };
+
+  if (loading || error || !matchedStudent) return <AsyncStateView isLoading={loading} error={error} onRetry={() => void reload()}>{null}</AsyncStateView>;
 
   return (
     <motion.div
@@ -559,9 +470,9 @@ export const StudentProfilePage: React.FC = () => {
         <ProgressiveCourseModal
           isOpen={isProgressiveCourseModalOpen}
           onClose={() => setIsProgressiveCourseModalOpen(false)}
-          currentCourseType={currentStudent.courseType || "Higher Diploma"}
-          studentName={currentStudent.name}
+          currentCourseType={currentStudent.courseType || "—"}
           onSave={handleSaveProgressiveCourse}
+          studentName={currentStudent.name}
         />
       )}
     </motion.div>
