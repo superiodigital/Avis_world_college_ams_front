@@ -1,13 +1,4 @@
-import {
-  LayoutDashboard,
-  GraduationCap,
-  CreditCard,
-  BarChart3,
-  ReceiptText,
-  Users,
-  BookOpen,
-  LucideIcon,
-} from "lucide-react";
+import { LayoutDashboard, GraduationCap, CreditCard, BarChart3, ReceiptText, Users, BookOpen, LucideIcon } from "lucide-react";
 import { sanitizeUrl } from "@/lib/security";
 import { ROUTES } from "@/app/routes";
 

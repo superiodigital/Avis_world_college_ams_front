@@ -1,4 +1,4 @@
-import {createWaveSamples, updateWaveSamples} from "./waveGeometry";
+﻿import {createWaveSamples, updateWaveSamples} from "./waveGeometry";
 import React, { useEffect, useRef, useState, useCallback } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
 import { cn } from '@/lib/utils';

@@ -411,7 +411,7 @@ export const TableCard: React.FC<TableCardProps> = ({
   action,
   children,
   className,
-  showResizeGuide = true,
+  showResizeGuide = false,
   guideStorageKey = "ams_table_column_resize_guide_dismissed",
   guideNote,
   onResetWidths,

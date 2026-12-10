@@ -53,7 +53,25 @@ export interface TabItem<T extends string = string, S extends string = string> {
 }
 
 export type TabsVariant = "folder" | "pills" | "underline" | "minimal";
+export type SubTabVariant = "segmented" | "pills" | "underline";
 export type TabsSize = "sm" | "md" | "lg";
+export type TabStorageStrategy = "local" | "session";
+
+/**
+ * Helper to retrieve a persisted tab value from browser storage (defaults to localStorage).
+ */
+export function getSavedTab<T extends string>(storageKey: string, fallback: T, strategy: TabStorageStrategy = "local"): T {
+  try {
+    if (typeof window !== "undefined") {
+      const storage = strategy === "session" ? window.sessionStorage : window.localStorage;
+      const saved = storage.getItem(storageKey);
+      if (saved) return saved as T;
+    }
+  } catch {
+    // Ignore storage access errors
+  }
+  return fallback;
+}
 
 export interface TabsProps<T extends string = string, S extends string = string> {
   items: TabItem<T, S>[];
@@ -61,6 +79,8 @@ export interface TabsProps<T extends string = string, S extends string = string>
   defaultValue?: T;
   onChange?: (tabId: T, tabItem: TabItem<T, S>) => void;
   storageKey?: string;
+  storageStrategy?: TabStorageStrategy;
+  persistTabState?: boolean;
 
   // Sub-tab controls
   activeSubTabId?: S;
@@ -129,8 +149,11 @@ export interface TabsProps<T extends string = string, S extends string = string>
   subTabListClassName?: string;
   subTabClassName?: string;
   activeSubTabClassName?: string;
+  subTabVariant?: SubTabVariant;
   subTabAlign?: TabAlignment;
   subTabEqualWidth?: boolean;
+  subTabFullWidth?: boolean;
+  hideSubTabStatus?: boolean;
   children?: React.ReactNode | ((activeTab: T, activeItem?: TabItem<T, S>, activeSubTab?: SubTabItem<S>) => React.ReactNode);
 }
 
@@ -140,6 +163,8 @@ export function Tabs<T extends string = string, S extends string = string>({
   defaultValue,
   onChange,
   storageKey = "studentsTableActiveTab",
+  storageStrategy = "local",
+  persistTabState = true,
   activeSubTabId,
   defaultSubTabId,
   onSubTabChange,
@@ -167,8 +192,11 @@ export function Tabs<T extends string = string, S extends string = string>({
   subTabListClassName,
   subTabClassName,
   activeSubTabClassName,
+  subTabVariant = "segmented",
   subTabAlign = "start",
-  subTabEqualWidth = false,
+  subTabEqualWidth,
+  subTabFullWidth,
+  hideSubTabStatus = false,
   children,
 }: TabsProps<T, S>) {
   const autoId = useId();
@@ -178,6 +206,8 @@ export function Tabs<T extends string = string, S extends string = string>({
   // Tab alignment and equal width (50/50 rule) resolution
   const is5050Rule = Boolean(fiftyFifty || align === "50/50" || align === "50-50");
   const isEqualWidth = Boolean(equalWidth || fullWidth || align === "equal" || align === "stretch" || is5050Rule);
+  // Default: child tabs are always full-width unless explicitly overridden
+  const isSubTabEqualWidth = Boolean(subTabFullWidth ?? subTabEqualWidth ?? true);
 
   const getTabWidthClass = (equal: boolean, itemCount: number) => {
     if (!equal) return "shrink-0";
@@ -222,7 +252,7 @@ export function Tabs<T extends string = string, S extends string = string>({
     return equal ? "justify-center text-center" : "justify-start text-left";
   };
 
-  const getGapClass = (gapSize?: "none" | "sm" | "md" | "lg") => {
+  const getGapClass = (gapSize?: "none" | "sm" | "md" | "lg", imageTabStyle?: boolean, childTabs?: boolean) => {
     switch (gapSize) {
       case "none":
         return "gap-0";
@@ -232,40 +262,72 @@ export function Tabs<T extends string = string, S extends string = string>({
         return "gap-2.5";
       case "md":
       default:
-        return isImageTabStyle && hasChildTabs ? "gap-1" : "gap-1.5";
+        return imageTabStyle && childTabs ? "gap-1" : "gap-1.5";
     }
   };
 
   // Find first enabled tab id for default
   const firstEnabledId = items.find((item) => !item.disabled)?.id || items[0]?.id;
 
+  // Storage reference based on selected strategy (guarded against restricted storage access)
+  const storage = (() => {
+    try {
+      if (typeof window !== "undefined") {
+        return storageStrategy === "session" ? window.sessionStorage : window.localStorage;
+      }
+    } catch {
+      // Ignore storage access errors
+    }
+    return null;
+  })();
+
   // Uncontrolled vs Controlled state for main tab with persistence
   const isControlled = value !== undefined;
   const [internalActiveTab, setInternalActiveTab] = useState<T>(() => {
     try {
-      if (typeof window !== "undefined" && window.sessionStorage) {
-        const savedTab = sessionStorage.getItem(storageKey || "studentsTableActiveTab");
+      if (storage && storageKey && persistTabState) {
+        const savedTab = storage.getItem(storageKey);
         if (savedTab && items.some((item) => item.id === savedTab && !item.disabled)) {
           return savedTab as T;
         }
       }
     } catch {
-      // Ignore sessionStorage access errors
+      // Ignore storage access errors
     }
     return defaultValue !== undefined ? defaultValue : firstEnabledId;
   });
 
-  const activeTab = isControlled ? (value as T) : internalActiveTab;
+  const activeTab: T = isControlled ? (value as T) : items.some((item) => item.id === internalActiveTab) ? internalActiveTab : firstEnabledId;
 
+  // Sync controlled tab on mount if savedTab in storage exists and differs from current activeTab
   useEffect(() => {
+    if (!storage || !storageKey || !persistTabState) return;
     try {
-      if (typeof window !== "undefined" && window.sessionStorage && activeTab) {
-        sessionStorage.setItem(storageKey || "studentsTableActiveTab", String(activeTab));
+      const savedTab = storage.getItem(storageKey);
+      if (savedTab && savedTab !== activeTab && items.some((item) => item.id === savedTab && !item.disabled)) {
+        const savedItem = items.find((item) => item.id === savedTab);
+        if (savedItem) {
+          if (!isControlled) {
+            setInternalActiveTab(savedTab as T);
+          }
+          onChange?.(savedTab as T, savedItem);
+        }
       }
     } catch {
-      // Ignore sessionStorage access errors
+      // Ignore storage access errors
     }
-  }, [activeTab, storageKey]);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+
+  // Persist tab state whenever activeTab changes
+  useEffect(() => {
+    if (!storage || !storageKey || !persistTabState || !activeTab) return;
+    try {
+      storage.setItem(storageKey, String(activeTab));
+    } catch {
+      // Ignore storage access errors
+    }
+  }, [activeTab, storageKey, storage, persistTabState]);
   const activeIndex = items.findIndex((item) => item.id === activeTab);
   const activeItem = items[activeIndex] || items.find((item) => item.id === activeTab);
 
@@ -275,21 +337,45 @@ export function Tabs<T extends string = string, S extends string = string>({
   const hasChildTabs = Boolean(showChildTabs && hasChildExplicit && Array.isArray(rawSubTabs) && rawSubTabs.length > 0);
   const currentSubTabs: SubTabItem<S>[] = hasChildTabs ? (rawSubTabs as SubTabItem<S>[]) : [];
 
-  // SubTab state per parent tab
+  // SubTab state per parent tab with persistence
+  const subStorageKey = storageKey && persistTabState ? `${storageKey}_subTabs` : undefined;
   const isSubControlled = activeSubTabId !== undefined;
-  const [internalSubTabMap, setInternalSubTabMap] = useState<Record<string, S>>({});
+  const [internalSubTabMap, setInternalSubTabMap] = useState<Record<string, S>>(() => {
+    try {
+      if (storage && subStorageKey) {
+        const savedSub = storage.getItem(subStorageKey);
+        if (savedSub) {
+          return JSON.parse(savedSub);
+        }
+      }
+    } catch {
+      // Ignore storage access errors
+    }
+    return {};
+  });
 
-  const currentActiveSubTabId: S | undefined = isSubControlled
+  useEffect(() => {
+    if (!storage || !subStorageKey) return;
+    try {
+      storage.setItem(subStorageKey, JSON.stringify(internalSubTabMap));
+    } catch {
+      // Ignore storage access errors
+    }
+  }, [internalSubTabMap, subStorageKey, storage]);
+
+  const candidateSubTabId: S | undefined = isSubControlled
     ? activeSubTabId
-    : internalSubTabMap[String(activeTab)] ||
-      activeItem?.activeSubTabId ||
-      activeItem?.defaultSubTabId ||
-      defaultSubTabId ||
-      currentSubTabs.find((s) => !s.disabled)?.id ||
-      currentSubTabs[0]?.id;
+    : internalSubTabMap[String(activeTab)] || activeItem?.activeSubTabId || activeItem?.defaultSubTabId || defaultSubTabId;
 
-  const activeSubItem = currentSubTabs.find((s) => s.id === currentActiveSubTabId) || currentSubTabs[0];
+  const validCandidateSubTab =
+    candidateSubTabId !== undefined ? currentSubTabs.find((s) => s.id === candidateSubTabId && (!s.disabled || isSubControlled)) : undefined;
 
+  const activeSubItem = validCandidateSubTab || currentSubTabs.find((s) => !s.disabled) || currentSubTabs[0];
+
+  const currentActiveSubTabId: S | undefined = isSubControlled ? activeSubTabId : activeSubItem?.id;
+
+  const tabRefs = useRef<(HTMLButtonElement | null)[]>([]);
+  const subTabRefs = useRef<(HTMLButtonElement | null)[]>([]);
   const scrollContainerRef = useRef<HTMLDivElement>(null);
   const [canScrollLeft, setCanScrollLeft] = useState(false);
   const [canScrollRight, setCanScrollRight] = useState(false);
@@ -335,6 +421,13 @@ export function Tabs<T extends string = string, S extends string = string>({
 
   const handleSelectTab = (tab: TabItem<T, S>) => {
     if (tab.disabled || tab.id === activeTab) return;
+    if (storage && storageKey && persistTabState) {
+      try {
+        storage.setItem(storageKey, String(tab.id));
+      } catch {
+        // Ignore storage access errors
+      }
+    }
     if (!isControlled) {
       setInternalActiveTab(tab.id);
     }
@@ -360,21 +453,57 @@ export function Tabs<T extends string = string, S extends string = string>({
     if (enabledIndices.length === 0) return;
 
     const currentPositionInEnabled = enabledIndices.indexOf(currentIndex);
+    let targetIndex: number | undefined;
 
     if (e.key === "ArrowRight") {
       e.preventDefault();
       const nextPos = (currentPositionInEnabled + 1) % enabledIndices.length;
-      handleSelectTab(items[enabledIndices[nextPos]]);
+      targetIndex = enabledIndices[nextPos];
     } else if (e.key === "ArrowLeft") {
       e.preventDefault();
       const prevPos = (currentPositionInEnabled - 1 + enabledIndices.length) % enabledIndices.length;
-      handleSelectTab(items[enabledIndices[prevPos]]);
+      targetIndex = enabledIndices[prevPos];
     } else if (e.key === "Home") {
       e.preventDefault();
-      handleSelectTab(items[enabledIndices[0]]);
+      targetIndex = enabledIndices[0];
     } else if (e.key === "End") {
       e.preventDefault();
-      handleSelectTab(items[enabledIndices[enabledIndices.length - 1]]);
+      targetIndex = enabledIndices[enabledIndices.length - 1];
+    }
+
+    if (targetIndex !== undefined) {
+      handleSelectTab(items[targetIndex]);
+      tabRefs.current[targetIndex]?.focus();
+    }
+  };
+
+  // Keyboard navigation for subtabs
+  const handleSubKeyDown = (e: React.KeyboardEvent, currentIndex: number) => {
+    const enabledIndices = currentSubTabs.map((item, idx) => (!item.disabled ? idx : -1)).filter((idx) => idx !== -1);
+    if (enabledIndices.length === 0) return;
+
+    const currentPositionInEnabled = enabledIndices.indexOf(currentIndex);
+    let targetIndex: number | undefined;
+
+    if (e.key === "ArrowRight") {
+      e.preventDefault();
+      const nextPos = (currentPositionInEnabled + 1) % enabledIndices.length;
+      targetIndex = enabledIndices[nextPos];
+    } else if (e.key === "ArrowLeft") {
+      e.preventDefault();
+      const prevPos = (currentPositionInEnabled - 1 + enabledIndices.length) % enabledIndices.length;
+      targetIndex = enabledIndices[prevPos];
+    } else if (e.key === "Home") {
+      e.preventDefault();
+      targetIndex = enabledIndices[0];
+    } else if (e.key === "End") {
+      e.preventDefault();
+      targetIndex = enabledIndices[enabledIndices.length - 1];
+    }
+
+    if (targetIndex !== undefined) {
+      handleSelectSubTab(currentSubTabs[targetIndex]);
+      subTabRefs.current[targetIndex]?.focus();
     }
   };
 
@@ -463,8 +592,15 @@ export function Tabs<T extends string = string, S extends string = string>({
     if (subTab.badge === undefined || subTab.badge === null) return null;
 
     if (isSubActive) {
+      if (subTabVariant === "underline") {
+        return (
+          <span className="relative z-10 rounded-full bg-[#FCE7ED] px-2.5 py-0.5 text-[11px] font-bold leading-none text-[#7E1638] transition-colors">
+            {subTab.badge}
+          </span>
+        );
+      }
       return (
-        <span className="relative z-10 rounded-full bg-[#851C42] px-2.5 py-0.5 text-[11px] font-bold leading-none text-white transition-colors">
+        <span className="relative z-10 rounded-full bg-white/20 px-2.5 py-0.5 text-[11px] font-bold leading-none text-white transition-colors">
           {subTab.badge}
         </span>
       );
@@ -581,11 +717,11 @@ export function Tabs<T extends string = string, S extends string = string>({
             >
               <path
                 d="M 110 60 C 170 55 210 30 260 0 L 320 0 L 320 60 Z"
-                fill="url(#topbar-wave-1)"
+                fill={`url(#topbar-wave-1-${autoId})`}
               />
               <path
                 d="M 180 60 C 230 48 265 24 320 10 L 320 60 Z"
-                fill="url(#topbar-wave-2)"
+                fill={`url(#topbar-wave-2-${autoId})`}
               />
               <path
                 d="M 130 60 C 185 56 235 36 290 0"
@@ -599,7 +735,7 @@ export function Tabs<T extends string = string, S extends string = string>({
               />
               <defs>
                 <linearGradient
-                  id="topbar-wave-1"
+                  id={`topbar-wave-1-${autoId}`}
                   x1="0"
                   y1="0"
                   x2="1"
@@ -617,7 +753,7 @@ export function Tabs<T extends string = string, S extends string = string>({
                   />
                 </linearGradient>
                 <linearGradient
-                  id="topbar-wave-2"
+                  id={`topbar-wave-2-${autoId}`}
                   x1="0"
                   y1="0"
                   x2="1"
@@ -659,7 +795,7 @@ export function Tabs<T extends string = string, S extends string = string>({
             className={cn(
               "no-scrollbar relative z-10 flex w-full min-w-0 flex-1 overflow-x-auto scroll-smooth",
               getAlignmentClass(align),
-              getGapClass(gap),
+              getGapClass(gap, isImageTabStyle, hasChildTabs),
               isImageTabStyle && hasChildTabs ? "items-end px-2.5 pb-0 pt-1 sm:px-3" : "items-center px-2.5 py-1 sm:px-3",
               listClassName,
             )}
@@ -672,6 +808,9 @@ export function Tabs<T extends string = string, S extends string = string>({
                 return (
                   <React.Fragment key={tab.id}>
                     <button
+                      ref={(el) => {
+                        tabRefs.current[index] = el;
+                      }}
                       type="button"
                       role="tab"
                       id={`tab-${autoId}-${tab.id}`}
@@ -703,14 +842,14 @@ export function Tabs<T extends string = string, S extends string = string>({
                       {/* Smooth animated active tab white surface & inverted fillet curves */}
                       {isActive && (
                         <motion.div
-                          layoutId={`${effectiveLayoutId}-folder-active-bg`}
+                          layoutId={animated && !shouldReduceMotion ? `${effectiveLayoutId}-folder-active-bg` : undefined}
                           className={cn(
                             "absolute inset-0 z-0 bg-white",
                             hasChildTabs
                               ? "rounded-b-none rounded-t-[18px] shadow-[0_-2px_8px_rgba(0,0,0,0.04)]"
                               : "rounded-xl border border-white shadow-sm",
                           )}
-                          transition={shouldReduceMotion ? { duration: 0 } : snappySpring}
+                          transition={!animated || shouldReduceMotion ? { duration: 0 } : snappySpring}
                         >
                           {/* Inverted fillet curves connecting seamlessly into child tab bar */}
                           {hasChildTabs && (
@@ -780,6 +919,9 @@ export function Tabs<T extends string = string, S extends string = string>({
               return (
                 <button
                   key={tab.id}
+                  ref={(el) => {
+                    tabRefs.current[index] = el;
+                  }}
                   type="button"
                   role="tab"
                   id={`tab-${autoId}-${tab.id}`}
@@ -803,7 +945,7 @@ export function Tabs<T extends string = string, S extends string = string>({
                 >
                   {isActive && variant === "underline" && (
                     <motion.div
-                      layoutId={shouldReduceMotion ? undefined : effectiveLayoutId}
+                      layoutId={animated && !shouldReduceMotion ? effectiveLayoutId : undefined}
                       className={cn("absolute bottom-0 left-0 right-0 h-0.5 bg-burgundy-primary shadow-sm", indicatorClassName)}
                     />
                   )}
@@ -843,15 +985,19 @@ export function Tabs<T extends string = string, S extends string = string>({
                 role="tablist"
                 aria-label={`${typeof activeItem?.label === "string" ? activeItem.label : "Section"} Submenu`}
                 className={cn(
-                  "no-scrollbar flex w-full items-center justify-between gap-3 overflow-x-auto rounded-b-[22px] border-x border-b border-[#F0E6EB]/80 bg-white px-3 py-2 sm:rounded-b-[26px] sm:px-4 sm:py-2.5",
+                  "no-scrollbar flex w-full items-center justify-between gap-3 overflow-x-auto rounded-b-[22px] border-x border-b border-[#F0E6EB]/80 bg-white px-3 sm:rounded-b-[26px] sm:px-4",
+                  subTabVariant === "underline" ? "pb-0 pt-1.5" : "py-2 sm:py-2.5",
                   subTabListClassName,
                 )}
               >
-                {/* Left: Sub-tab Pill Buttons */}
+                {/* Left: Sub-tab Pill / Segmented / Underline Buttons */}
                 <div
                   className={cn(
-                    "no-scrollbar flex items-center gap-1 overflow-x-auto sm:gap-1.5",
-                    subTabEqualWidth ? "w-full justify-stretch" : getAlignmentClass(subTabAlign),
+                    "no-scrollbar flex min-w-0 flex-1 items-center overflow-x-auto",
+                    subTabVariant === "segmented" && "gap-1 rounded-full border border-[#EADCE2]/80 bg-[#f9f6f7] p-1",
+                    subTabVariant === "pills" && "gap-1 sm:gap-1.5",
+                    subTabVariant === "underline" && "gap-1.5 sm:gap-2",
+                    isSubTabEqualWidth ? "w-full justify-stretch" : getAlignmentClass(subTabAlign),
                   )}
                 >
                   {currentSubTabs.map((subTab, subIndex) => {
@@ -862,30 +1008,44 @@ export function Tabs<T extends string = string, S extends string = string>({
                     return (
                       <React.Fragment key={subTab.id}>
                         <button
+                          ref={(el) => {
+                            subTabRefs.current[subIndex] = el;
+                          }}
                           type="button"
                           role="tab"
                           id={`subtab-${autoId}-${subTab.id}`}
                           aria-selected={isSubActive}
                           aria-label={subTab.ariaLabel || (typeof subTab.label === "string" ? subTab.label : undefined)}
                           disabled={subTab.disabled}
+                          tabIndex={isSubActive ? 0 : -1}
                           onClick={() => handleSelectSubTab(subTab)}
+                          onKeyDown={(e) => handleSubKeyDown(e, subIndex)}
                           className={cn(
-                            "group relative flex items-center gap-2 rounded-full px-3.5 py-1.5 text-xs font-semibold transition-colors duration-150 focus:outline-none focus-visible:ring-2 focus-visible:ring-[#501024] sm:px-4 sm:text-sm",
-                            subTabEqualWidth ? "min-w-0 flex-1 justify-center text-center" : "shrink-0",
-                            isSubActive ? "text-white" : "text-slate-700 hover:text-slate-900",
+                            "group relative flex items-center gap-2 text-xs font-semibold transition-colors duration-150 focus:outline-none focus-visible:ring-2 focus-visible:ring-[#501024] sm:text-sm",
+                            subTabVariant === "underline" ? "rounded-t-lg px-3.5 py-2 sm:px-4" : "rounded-full px-3.5 py-1.5 sm:px-4",
+                            isSubTabEqualWidth ? "min-w-0 flex-1 justify-center text-center" : "shrink-0",
+                            subTabVariant === "underline"
+                              ? isSubActive
+                                ? "font-bold text-[#501024]"
+                                : "text-slate-600 hover:bg-slate-50/80 hover:text-slate-900"
+                              : isSubActive
+                                ? "text-white"
+                                : "text-slate-600 hover:text-[#501024]",
                             subTab.disabled && "cursor-not-allowed opacity-50",
                             subTabClassName,
                           )}
                         >
-                          {/* Animated Active Pill Background */}
+                          {/* Animated Active Indicator */}
                           {isSubActive && (
                             <motion.span
-                              layoutId={`${effectiveLayoutId}-subtab-pill`}
+                              layoutId={animated && !shouldReduceMotion ? `${effectiveLayoutId}-subtab-pill` : undefined}
                               className={cn(
-                                "absolute inset-0 z-0 rounded-full bg-gradient-to-r from-[#501024] to-[#681430] shadow-sm shadow-[#501024]/20",
+                                subTabVariant === "underline"
+                                  ? "absolute bottom-0 left-2 right-2 z-0 h-[2.5px] rounded-full bg-gradient-to-r from-[#501024] to-[#681430]"
+                                  : "absolute inset-0 z-0 rounded-full bg-gradient-to-r from-[#501024] to-[#681430] shadow-sm shadow-[#501024]/20",
                                 activeSubTabClassName,
                               )}
-                              transition={shouldReduceMotion ? { duration: 0 } : snappySpring}
+                              transition={!animated || shouldReduceMotion ? { duration: 0 } : snappySpring}
                             />
                           )}
 
@@ -905,7 +1065,11 @@ export function Tabs<T extends string = string, S extends string = string>({
                             <span
                               className={cn(
                                 "relative z-10 flex h-3.5 w-3.5 items-center justify-center transition-colors",
-                                isSubActive ? "text-white" : "text-slate-500 group-hover:text-slate-800",
+                                isSubActive
+                                  ? subTabVariant === "underline"
+                                    ? "text-[#501024]"
+                                    : "text-white"
+                                  : "text-slate-500 group-hover:text-slate-800",
                               )}
                             >
                               {subIcon}
@@ -916,8 +1080,8 @@ export function Tabs<T extends string = string, S extends string = string>({
                           <span className="relative z-10">{renderSubBadge(subTab, isSubActive)}</span>
                         </button>
 
-                        {/* Vertical divider after the active subtab (as in reference image) */}
-                        {isSubActive && subIndex < currentSubTabs.length - 1 && (
+                        {/* Vertical divider after the active subtab (pills variant only) */}
+                        {subTabVariant === "pills" && isSubActive && subIndex < currentSubTabs.length - 1 && (
                           <span
                             className="mx-1 h-4 w-[1px] shrink-0 bg-slate-200/90"
                             aria-hidden="true"
@@ -929,8 +1093,8 @@ export function Tabs<T extends string = string, S extends string = string>({
                 </div>
 
                 {/* Right: Active status viewing pill widget matching reference image */}
-                {activeSubItem && (
-                  <div className="hidden shrink-0 items-center gap-3 sm:flex">
+                {!hideSubTabStatus && activeSubItem && (
+                  <div className={cn("hidden shrink-0 items-center gap-3 sm:flex", subTabVariant === "underline" && "pb-1.5")}>
                     <span
                       className="h-4 w-[1px] shrink-0 bg-slate-200/90"
                       aria-hidden="true"
@@ -962,9 +1126,9 @@ export function Tabs<T extends string = string, S extends string = string>({
       </div>
 
       {/* Tab Panel Content (renders active child content or parent content/page directly) */}
-      {panelContent !== null && (
+      {panelContent !== null && panelContent !== undefined && panelContent !== false && (
         <div
-          id={`panel-${autoId}-${activeTab}${hasChildTabs && currentActiveSubTabId ? `-${currentActiveSubTabId}` : ""}`}
+          id={`panel-${autoId}-${activeTab}`}
           role="tabpanel"
           aria-labelledby={`tab-${autoId}-${activeTab}`}
           className={cn("w-full", panelClassName)}
