@@ -611,20 +611,14 @@
    - Apple perceptual spring kinematics for buttery navigation flow
    ============================================================ */
 
-/* Liquid Fluid Orb 1: Silky GPU-composited orbital flow */
+/* Liquid Fluid Orb 1: Silky GPU-composited orbital flow (transform-only so layer stays cached) */
 @keyframes ios-liquid-metaball-1 {
   0%,
   100% {
-    transform: translate3d(0, 0, 0) scale(1) rotate(0deg);
-    opacity: 0.42;
+    transform: translate3d(0, 0, 0) scale(1);
   }
-  33% {
-    transform: translate3d(14px, -22px, 0) scale(1.1) rotate(18deg);
-    opacity: 0.62;
-  }
-  66% {
-    transform: translate3d(-10px, 16px, 0) scale(0.92) rotate(-14deg);
-    opacity: 0.48;
+  50% {
+    transform: translate3d(12px, -18px, 0) scale(1.08);
   }
 }
 
@@ -632,16 +626,10 @@
 @keyframes ios-liquid-metaball-2 {
   0%,
   100% {
-    transform: translate3d(0, 0, 0) scale(1) rotate(0deg);
-    opacity: 0.38;
+    transform: translate3d(0, 0, 0) scale(1);
   }
-  40% {
-    transform: translate3d(-16px, 18px, 0) scale(1.14) rotate(-22deg);
-    opacity: 0.58;
-  }
-  75% {
-    transform: translate3d(12px, -12px, 0) scale(0.9) rotate(15deg);
-    opacity: 0.44;
+  50% {
+    transform: translate3d(-14px, 16px, 0) scale(1.1);
   }
 }
 
@@ -650,11 +638,9 @@
   0%,
   100% {
     transform: translate3d(0, 0, 0) scale(1);
-    opacity: 0.3;
   }
   50% {
-    transform: translate3d(8px, -15px, 0) scale(1.18);
-    opacity: 0.52;
+    transform: translate3d(8px, -14px, 0) scale(1.12);
   }
 }
 
@@ -708,16 +694,14 @@
   }
 }
 
-/* Dynamic Island Style Liquid Pulse Indicator Dot */
+/* Dynamic Island Style Liquid Pulse Indicator Dot (transform-only, zero box-shadow repaint) */
 @keyframes ios-liquid-dot-pulse {
   0%,
   100% {
     transform: scale(1);
-    box-shadow: 0 0 0 0 rgba(166, 76, 97, 0.65);
   }
   50% {
-    transform: scale(1.15);
-    box-shadow: 0 0 8px 3px rgba(210, 139, 150, 0.5);
+    transform: scale(1.18);
   }
 }
 
@@ -767,13 +751,16 @@
 }
 
 .ios-liquid-pill-breathe {
-  animation: ios-liquid-breathe 3.6s ease-in-out infinite;
-  will-change: box-shadow;
+  box-shadow:
+    0 4px 18px -2px rgba(112, 43, 64, 0.18),
+    0 2px 6px -1px rgba(166, 76, 97, 0.14),
+    inset 0 1px 1px 0 rgba(255, 255, 255, 0.9);
 }
 
 .ios-liquid-dot-glow {
+  box-shadow: 0 0 6px 1px rgba(166, 76, 97, 0.55);
   animation: ios-liquid-dot-pulse 2.2s cubic-bezier(0.4, 0, 0.2, 1) infinite;
-  will-change: transform, box-shadow;
+  will-change: transform;
 }
 
 .ios-liquid-logo-sheen {

@@ -6,9 +6,6 @@ import {
   Trash2,
   Check,
   Copy,
-  CalendarCheck,
-  CalendarX,
-  TrendingUp,
   Mail,
   Phone,
   GraduationCap,
@@ -290,71 +287,6 @@ export const StudentProfileHeader: React.FC<StudentProfileHeaderProps> = ({ stud
                 <Trash2 className="mr-1.5 h-3.5 w-3.5 text-rose-600" />
                 Delete
               </Button>
-            </div>
-          </div>
-
-          {/* 3 Metric Cards: Attendance, Leave, Performance */}
-          <div className="relative z-10 mt-5 grid grid-cols-1 gap-3 sm:grid-cols-3">
-            {/* 1. Attendance */}
-            <div className="shadow-2xs hover:shadow-xs group relative overflow-hidden rounded-xl border border-emerald-100 bg-gradient-to-br from-emerald-50/50 via-white to-white px-3.5 py-2.5 transition-all hover:border-emerald-200">
-              <div className="flex items-center justify-between">
-                <span className="text-[10px] font-bold uppercase tracking-wider text-emerald-800">Attendance</span>
-                <div className="flex h-6 w-6 items-center justify-center rounded-lg bg-emerald-100 text-emerald-700">
-                  <CalendarCheck className="h-3.5 w-3.5" />
-                </div>
-              </div>
-              <div className="mt-1 flex items-baseline gap-2">
-                <span className="font-mono text-xl font-bold tracking-tight text-emerald-950 sm:text-2xl">{student.attendanceCount || "92%"}</span>
-                <span className="text-[11px] font-medium text-emerald-700">Present (46/50 days)</span>
-              </div>
-              <div className="mt-2 h-1.5 w-full overflow-hidden rounded-full bg-emerald-100">
-                <div
-                  className="h-full rounded-full bg-emerald-500 transition-all duration-500"
-                  style={{ width: "92%" }}
-                />
-              </div>
-            </div>
-
-            {/* 2. Leave */}
-            <div className="shadow-2xs hover:shadow-xs group relative overflow-hidden rounded-xl border border-amber-100 bg-gradient-to-br from-amber-50/50 via-white to-white px-3.5 py-2.5 transition-all hover:border-amber-200">
-              <div className="flex items-center justify-between">
-                <span className="text-[10px] font-bold uppercase tracking-wider text-amber-800">Leave Record</span>
-                <div className="flex h-6 w-6 items-center justify-center rounded-lg bg-amber-100 text-amber-700">
-                  <CalendarX className="h-3.5 w-3.5" />
-                </div>
-              </div>
-              <div className="mt-1 flex items-baseline gap-2">
-                <span className="font-mono text-xl font-bold tracking-tight text-amber-950 sm:text-2xl">{student.leaveCount || "3 Days"}</span>
-                <span className="text-[11px] font-medium text-amber-700">2 Approved · 1 Pending</span>
-              </div>
-              <div className="mt-2 h-1.5 w-full overflow-hidden rounded-full bg-amber-100">
-                <div
-                  className="h-full rounded-full bg-amber-500 transition-all duration-500"
-                  style={{ width: "60%" }}
-                />
-              </div>
-            </div>
-
-            {/* 3. Performance */}
-            <div className="shadow-2xs hover:shadow-xs group relative overflow-hidden rounded-xl border border-burgundy-primary/20 bg-gradient-to-br from-brand-light-red/25 via-white to-white px-3.5 py-2.5 transition-all hover:border-burgundy-primary/30">
-              <div className="flex items-center justify-between">
-                <span className="text-[10px] font-bold uppercase tracking-wider text-burgundy-primary">Academic Standing</span>
-                <div className="flex h-6 w-6 items-center justify-center rounded-lg bg-burgundy-primary/10 text-burgundy-primary">
-                  <TrendingUp className="h-3.5 w-3.5" />
-                </div>
-              </div>
-              <div className="mt-1 flex items-baseline gap-2">
-                <span className="font-mono text-xl font-bold tracking-tight text-palette-midnight sm:text-2xl">
-                  {student.performanceCount || "88.5%"}
-                </span>
-                <span className="text-[11px] font-medium text-brand-red">Grade A · GPA 3.84</span>
-              </div>
-              <div className="mt-2 h-1.5 w-full overflow-hidden rounded-full bg-brand-light-red/50">
-                <div
-                  className="h-full rounded-full bg-burgundy-primary transition-all duration-500"
-                  style={{ width: "88.5%" }}
-                />
-              </div>
             </div>
           </div>
         </div>

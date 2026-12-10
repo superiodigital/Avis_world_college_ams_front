@@ -12,3 +12,4 @@ export * from "./StudentContractsTab";
 export * from "./StudentDocumentPreviewModal";
 export * from "./AddContractAddendumModal";
 export * from "./ProgressiveCourseModal";
+export * from "./StudentOverviewDossierCard";

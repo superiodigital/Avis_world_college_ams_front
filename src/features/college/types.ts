@@ -95,6 +95,11 @@ export interface CollegeStudent {
   studentStatus?: string;
   guardianName?: string;
   guardianNric?: string;
+  guardianEmail?: string;
+  guardianPhone?: string;
+  emergencyContactName?: string;
+  emergencyContactPhone?: string;
+  emergencyContactRelationship?: string;
   totalFees?: number | string;
   amountPaid?: number | string;
   pendingAmount?: number | string;

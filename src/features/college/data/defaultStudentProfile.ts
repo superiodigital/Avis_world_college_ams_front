@@ -11,8 +11,9 @@ export interface StudentDriveLink {
 export const defaultStudentProfile: CollegeStudent = {
   id: "std-0",
   studentId: "ATCG624/09/001",
-  name: "Misriya Salim",
-  avatar: "https://images.unsplash.com/photo-1534528741775-53994a69daeb?w=300&auto=format&fit=crop&q=80",
+  name: "Vishnu Krishnakumar",
+  avatar:
+    "https://media.licdn.com/dms/image/v2/D5603AQHZfMp93iwoMQ/profile-displayphoto-scale_400_400/B56Z5zUyp_IcAg-/0/1780051293485?e=1796860800&v=beta&t=iCnldHxHUS38SadQ-Ij_7SFrVT1xfecjPqRFtz-G_KQ",
   email: "misriyasalim6@gmail.com",
   phone: "9562941863",
   singaporePhone: "9562941863",
@@ -101,4 +102,3 @@ export const defaultStudentProfile: CollegeStudent = {
     },
   ],
 };
-
