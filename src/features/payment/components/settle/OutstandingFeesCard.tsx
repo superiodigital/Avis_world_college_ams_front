@@ -101,9 +101,9 @@ export const OutstandingFeesCard: React.FC<OutstandingFeesCardProps> = ({
 
   // Convert feeTypes to FilterSelectOption list
   const feeTypeOptions: FilterSelectOption[] = feeTypes.map((ft) => ({
-    label: `${ft.label} (${typeof ft.fee === "number" ? `SGD ${ft.fee.toFixed(2)}` : ft.fee})`,
+    label: `${ft.label} (${typeof ft.fee === "number" ? `${currency} ${ft.fee.toFixed(2)}` : ft.fee})`,
     value: ft.label,
-    subLabel: typeof ft.fee === "number" ? `Fixed fee: SGD ${ft.fee.toFixed(2)}` : `Rate: ${ft.fee}`,
+    subLabel: typeof ft.fee === "number" ? `Fixed fee: ${currency} ${ft.fee.toFixed(2)}` : `Rate: ${ft.fee}`,
   }));
 
   // Handle preset dropdown change
@@ -127,7 +127,7 @@ export const OutstandingFeesCard: React.FC<OutstandingFeesCardProps> = ({
     if (addMode === "preset") {
       const parsedAmount = parseFloat(presetAmountInput.replace(/,/g, ""));
       if (isNaN(parsedAmount) || parsedAmount <= 0) {
-        setFormError("Please enter a valid amount greater than SGD 0");
+        setFormError("Please enter a valid amount greater than zero");
         return;
       }
       const found = feeTypes.find((f) => f.label === selectedPresetLabel);
@@ -141,7 +141,7 @@ export const OutstandingFeesCard: React.FC<OutstandingFeesCardProps> = ({
       }
       const parsedAmount = parseFloat(customFeeAmount.replace(/,/g, ""));
       if (isNaN(parsedAmount) || parsedAmount <= 0) {
-        setFormError("Please enter a valid amount greater than SGD 0");
+        setFormError("Please enter a valid amount greater than zero");
         return;
       }
       if (await onAddNewFee(customFeeName.trim(), parsedAmount) === false) return;

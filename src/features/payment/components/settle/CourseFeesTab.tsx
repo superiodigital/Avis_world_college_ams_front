@@ -133,7 +133,7 @@ export const CourseFeesTab: React.FC<CourseFeesTabProps> = ({ record, onUpdate }
   const handleSettleCourseFee = async () => {
     const numAmount = parseFloat(paymentAmount.replace(/,/g, ""));
     if (isNaN(numAmount) || numAmount <= 0) {
-      setAmountError("Please enter a valid payment amount greater than SGD 0");
+      setAmountError("Please enter a valid payment amount greater than zero");
       toast.error("Invalid Amount", {
         description: "Please specify a valid payment amount.",
       });
@@ -162,7 +162,7 @@ export const CourseFeesTab: React.FC<CourseFeesTabProps> = ({ record, onUpdate }
       setIsSuccessModalOpen(true);
 
       toast.success("Course Fee Settled", {
-        description: `Receipt ${res.transaction.receiptNo} of SGD ${fmt(numAmount)} generated successfully!`,
+        description: `Receipt ${res.transaction.receiptNo} of ${record.currency} ${fmt(numAmount)} generated successfully!`,
       });
       setReceiptNo("");
       onUpdate?.();
@@ -178,7 +178,7 @@ export const CourseFeesTab: React.FC<CourseFeesTabProps> = ({ record, onUpdate }
     setPaymentAmount(val.toFixed(2));
     setAmountError("");
     toast.info(`Amount set to ${label}`, {
-      description: `SGD ${fmt(val)} loaded into payment amount.`,
+      description: `${record.currency} ${fmt(val)} loaded into payment amount.`,
     });
   };
 
@@ -187,7 +187,7 @@ export const CourseFeesTab: React.FC<CourseFeesTabProps> = ({ record, onUpdate }
     setOneTimeSettlement((record.outstandingAmount ?? totalCourseFee).toFixed(2));
     setPaymentAmount((record.outstandingAmount ?? totalCourseFee).toFixed(2));
     toast.success("One-Time Full Settlement Applied", {
-      description: `Settlement set to SGD ${fmt(totalCourseFee)}.`,
+      description: `Settlement set to ${record.currency} ${fmt(totalCourseFee)}.`,
     });
   };
 
@@ -207,7 +207,7 @@ export const CourseFeesTab: React.FC<CourseFeesTabProps> = ({ record, onUpdate }
     }
 
     toast.success("Commission Split Updated", {
-      description: `Agent: SGD ${fmt(newAgentShare)} • Rep: SGD ${fmt(newRepShare)} (Total: SGD ${fmt(newAgentShare + newRepShare)})`,
+      description: `Agent: ${record.currency} ${fmt(newAgentShare)} • Rep: ${record.currency} ${fmt(newRepShare)} (Total: ${record.currency} ${fmt(newAgentShare + newRepShare)})`,
     });
   };
 
@@ -220,11 +220,12 @@ export const CourseFeesTab: React.FC<CourseFeesTabProps> = ({ record, onUpdate }
       <div className="grid grid-cols-1 gap-6 lg:grid-cols-3">
         {/* Column 1: Fee Summary Card */}
         <FeeSummaryCard
+          currency={record.currency}
           totalFee={totalFeeRequested}
-          outstandingAmount={isSettled ? 0 : totalFeeRequested}
+          outstandingAmount={currentOutstandingCourseFee + Math.max(0, adminAppFee - (record.history || []).filter(h => h.feeCategory === "Application Fee" && h.status === "Settled").reduce((sum, h) => sum + h.amount, 0))}
           isSettled={isSettled}
-          courseCode="DHM"
-          courseName="Diploma in Hospitality Mgt."
+          courseCode={record.student.courseCode}
+          courseName={record.student.course}
           tuitionFee={tuitionFee}
           feeProtection={feeProtection}
           amountExclGst={amountExclGst}
@@ -237,6 +238,7 @@ export const CourseFeesTab: React.FC<CourseFeesTabProps> = ({ record, onUpdate }
 
         {/* Column 2: Commission Fee Summary Card */}
         <CommissionFeeSummaryCard
+          currency={record.currency}
           agentShare={agentShare}
           repShare={repShare}
           totalCourseFee={totalCourseFee}
@@ -247,6 +249,7 @@ export const CourseFeesTab: React.FC<CourseFeesTabProps> = ({ record, onUpdate }
 
         {/* Column 3: Payment Details Card */}
         <PaymentDetailsCard
+          currency={record.currency}
           receiptNo={receiptNo}
           onReceiptNoChange={setReceiptNo}
           paymentMethod={paymentMethod}
@@ -284,6 +287,7 @@ export const CourseFeesTab: React.FC<CourseFeesTabProps> = ({ record, onUpdate }
 
       {/* 4. Interactive Change Split Modal */}
       <ChangeSplitModal
+          currency={record.currency}
         isOpen={isSplitModalOpen}
         onClose={() => setIsSplitModalOpen(false)}
         initialAgentShare={agentShare}

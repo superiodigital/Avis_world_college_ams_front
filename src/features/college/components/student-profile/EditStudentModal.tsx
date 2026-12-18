@@ -29,6 +29,78 @@ const GENDER_OPTIONS: FilterSelectOption[] = [
   { label: "Other", value: "Other", badgeDot: "bg-purple-500" },
 ];
 
+const HIGHEST_QUALIFICATION_OPTIONS: FilterSelectOption[] = [
+  "NO FORMAL QUALIFICATION",
+  "PRE-PRIMARY",
+  "LOWER PRIMARY",
+  "PRIMARY PSLE",
+  "PRIMARY PSLE EQUIVALENT",
+  "LOWER SECONDARY",
+  "LOWER SECONDARY EQUIVALENT",
+  "N LEVEL OR EQUIVALENT",
+  "O LEVEL OR EQUIVALENT",
+  "ITE SKILLS CERTIFICATION (ISC)",
+  "A LEVEL OR EQUIVALENT",
+  "NITEC/POST NITEC",
+  "HIGHER NITEC",
+  "MASTER NITEC",
+  "WSQ CERTIFICATE",
+  "WSQ HIGHER CERTIFICATE",
+  "WSQ ADVANCE CERTIFICATE",
+  "OTHER POST-SECONDARY QUALIFICATIONS",
+  "OTHER POST-SECONDARY CERTIFICATES",
+  "POLYTECHNIC DIPLOMA",
+  "ITE DIPLOMA",
+  "DIPLOMA (PEI)",
+  "DIPLOMA (OVERSEAS)",
+  "OTHERS (PROFESSIONAL QUALIFICATIONS)",
+  "WSQ DIPLOMA",
+  "WSQ SPECIALIST DIPLOMA",
+  "UNIVERSITY FIRST DEGREE",
+  "UNIVERSITY FIRST DEGREE (OVERSEAS - STUDIED ON CAMPUS)",
+  "UNIVERSITY FIRST DEGREE (THROUGH EDP/DISTANCE LEARNING)",
+  "UNIVERSITY POSTGRADUATE DIPLOMA",
+  "UNIVERSITY POSTGRADUATE MASTER DEGREE",
+  "UNIVERSITY POSTGRADUATE DOCTORATE DEGREE",
+  "WSQ GRADUATE CERTIFICATE",
+  "WSQ GRADUATE DIPLOMA",
+].map((q) => ({ label: q, value: q }));
+
+const PE_COURSE_TITLE_OPTIONS: FilterSelectOption[] = [
+  "DIPLOMA IN BAKING ARTS AND SCIENCE",
+  "CERTIFICATE IN BREAD MAKING TECHNOLOGY",
+  "CERTIFICATE IN CAKE MAKING TECHNOLOGY",
+  "CERTIFICATE IN PASTRY MAKING TECHNOLOGY 1",
+  "CERTIFICATE IN PASTRY MAKING TECHNOLOGY 2",
+  "CERTIFICATE IN FLOUR CONFECTIONERY AND DESSERTS",
+  "CERTIFICATE IN BAKERY MANAGEMENT",
+  "CERTIFICATE IN BAKING FOUNDATIONS",
+  "CERTIFICATE IN SUGAR CRAFT",
+  "Advanced Diploma in Pastry and Baking Arts",
+  "DIPLOMA IN PASTRY AND BAKING ARTS",
+  "DIPLOMA IN DIGITAL MARKETING",
+  "Specialist Diploma in Civil Engineering and Project Management",
+  "Specialist Diploma in Facilities Management",
+  "Diploma in Entrepreneurship (Bakery & Cafe Operations)",
+  "Diploma in Business (Digital Marketing)",
+  "Diploma in Culinary and Baking",
+  "Diploma in Digital Marketing Technology (E-Learning)",
+  "Diploma in Hospitality Management",
+  "Higher Diploma in Hospitality Management",
+  "Diploma in Baking Technology",
+  "Advanced Diploma in Hospitality Operations",
+  "Diploma in Logistics and Supply Chain",
+  "Diploma in Business (Information Technology)",
+  "Advanced Diploma in Business and Technology",
+  "Postgraduate Diploma in Hospitality Operations",
+  "Postgraduate Diploma in Management",
+  "Postgraduate Diploma in Business Administration",
+  "Diploma in Hospitality and Tourism",
+  "Higher Diploma in Hospitality and Tourism",
+  "Diploma in Patisserie and Baking",
+  "DIPLOMA IN FOOD AND BEVERAGE OPERATIONS",
+].map((c) => ({ label: c, value: c }));
+
 const STUDENT_TYPE_OPTIONS: FilterSelectOption[] = [
   { label: "International", value: "International", badgeDot: "bg-blue-500", subLabel: "Overseas matriculant" },
   { label: "Local", value: "Local", badgeDot: "bg-emerald-500", subLabel: "Singapore Citizen / PR" },
@@ -549,7 +621,7 @@ export const EditStudentModal: React.FC<EditStudentModalProps> = ({ isOpen, onCl
             <Input
               label="Intake Name"
               isMono
-              value={formData.intakeName || "HDIT2601"}
+              value={formData.intakeName ?? ""}
               onChange={(e) => handleChange("intakeName", e.target.value)}
               placeholder="e.g. HDIT2601"
             />
@@ -590,7 +662,7 @@ export const EditStudentModal: React.FC<EditStudentModalProps> = ({ isOpen, onCl
               type="date"
               formatAsDate
               icon={Calendar}
-              value={formData.commencementDate || "05/01/2026"}
+              value={formData.commencementDate ?? ""}
               onChange={(e) => handleChange("commencementDate", e.target.value)}
             />
 
@@ -658,17 +730,29 @@ export const EditStudentModal: React.FC<EditStudentModalProps> = ({ isOpen, onCl
               />
             </div>
 
-            <Input
-              label="Highest Academic Qualification"
-              value={formData.highestQualification || "OTHER POST-SECONDARY CERTIFICATES"}
-              onChange={(e) => handleChange("highestQualification", e.target.value)}
-            />
+            <div>
+              <FilterSelect
+                label="Highest Academic Qualification"
+                searchable
+                placeholder="Select qualification..."
+                value={formData.highestQualification || ""}
+                options={HIGHEST_QUALIFICATION_OPTIONS}
+                onChange={(val) => handleChange("highestQualification", val)}
+                buttonClassName="w-full justify-between"
+              />
+            </div>
 
-            <Input
-              label="PE Course Title"
-              value={formData.peCourseTitle || "Diploma in Culinary and Baking"}
-              onChange={(e) => handleChange("peCourseTitle", e.target.value)}
-            />
+            <div>
+              <FilterSelect
+                label="PE Course Title"
+                searchable
+                placeholder="Select PE course title..."
+                value={formData.peCourseTitle || ""}
+                options={PE_COURSE_TITLE_OPTIONS}
+                onChange={(val) => handleChange("peCourseTitle", val)}
+                buttonClassName="w-full justify-between"
+              />
+            </div>
           </div>
         )}
 

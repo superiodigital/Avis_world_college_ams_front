@@ -4,6 +4,10 @@ import { motion, AnimatePresence, useReducedMotion } from "framer-motion";
 import { GraduationCap, ArrowLeft, FolderGit2, Search, X, ArrowRight, ScrollText, User } from "lucide-react";
 import BreadcrumbBanner from "@/components/common/BreadcrumbBanner";
 import { Button } from "@/components/ui/Button";
+import { Modal } from "@/components/ui/Modal";
+import { Input } from "@/components/ui/Input";
+import { FilterSelect } from "@/components/ui/FilterSelect";
+import countryData from "@/data/country.json";
 import { Tabs, TabItem } from "@/components/ui/Tabs";
 import { DeleteModal } from "@/components/ui/DeleteModal";
 import { toast } from "@/components/common/ToastMessage";
@@ -81,10 +85,61 @@ export const StudentProfilePage: React.FC = () => {
     } catch (error) { toast.error("Unable to update student", { description: apiMessage(error) }); return false; }
   }, [reload]);
 
+  const [isApprovalModalOpen, setIsApprovalModalOpen] = useState(false);
+  const [approving, setApproving] = useState(false);
+  const [approvalData, setApprovalData] = useState({
+    finNumber: "",
+    nationality: "",
+    highestQualification: "",
+    identityOrPassType: "",
+  });
+
   // Status Change Handler
   const handleStatusChange = async (status: string) => {
+    if (status === "Approved") {
+      const passType = String(currentStudent.identityPassType || (currentStudent as unknown as Record<string, unknown>).identityOrPassType || currentStudent.idType || "").trim();
+      const fin = String(currentStudent.finNumber || "").trim();
+      const nat = String(currentStudent.nationality || "").trim();
+      const qual = String(currentStudent.highestQualification || "").trim();
+      if (!fin || !nat || !qual || !passType) {
+        setApprovalData({
+          finNumber: fin,
+          nationality: nat,
+          highestQualification: qual,
+          identityOrPassType: passType,
+        });
+        setIsApprovalModalOpen(true);
+        return;
+      }
+    }
     try { await apiClient.put(`/api/admin/update-status/${currentStudent.id}`, { status }); await reload(); toast.success("Student status updated."); }
     catch (error) { toast.error("Unable to change status", { description: apiMessage(error) }); }
+  };
+
+  const handleApprovalSubmit = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!approvalData.finNumber.trim() || !approvalData.nationality.trim() || !approvalData.highestQualification.trim() || !approvalData.identityOrPassType.trim()) {
+      toast.error("Please fill all required fields to approve this student.");
+      return;
+    }
+    setApproving(true);
+    try {
+      await students.save({
+        ...currentStudent,
+        finNumber: approvalData.finNumber.trim(),
+        nationality: approvalData.nationality.trim(),
+        highestQualification: approvalData.highestQualification.trim(),
+        identityPassType: approvalData.identityOrPassType.trim(),
+      }, false);
+      await apiClient.put(`/api/admin/update-status/${currentStudent.id}`, { status: "Approved" });
+      await reload();
+      setIsApprovalModalOpen(false);
+      toast.success("Student approved and details updated.");
+    } catch (error) {
+      toast.error("Unable to approve student", { description: apiMessage(error) });
+    } finally {
+      setApproving(false);
+    }
   };
 
   // Progressive Course Type Change Handler
@@ -474,6 +529,112 @@ export const StudentProfilePage: React.FC = () => {
           onSave={handleSaveProgressiveCourse}
           studentName={currentStudent.name}
         />
+      )}
+
+      {/* 9. Approval Details Modal */}
+      {isApprovalModalOpen && (
+        <Modal
+          isOpen={isApprovalModalOpen}
+          onClose={() => !approving && setIsApprovalModalOpen(false)}
+          title="Complete Required Details for Approval"
+          subtitle="Fill in the missing student details before approving to SMS"
+          maxWidth="lg"
+          topAccentBar
+          footer={
+            <div className="flex items-center justify-end gap-2">
+              <Button variant="outline" size="sm" onClick={() => setIsApprovalModalOpen(false)} disabled={approving}>
+                Cancel
+              </Button>
+              <Button variant="burgundy" size="sm" type="submit" form="approve-student-form" disabled={approving}>
+                {approving ? "Approving..." : "Save & Approve"}
+              </Button>
+            </div>
+          }
+        >
+          <form id="approve-student-form" onSubmit={handleApprovalSubmit} className="space-y-3.5">
+            <Input
+              label="FIN Number"
+              required
+              value={approvalData.finNumber}
+              onChange={(e) => setApprovalData((prev) => ({ ...prev, finNumber: e.target.value }))}
+              placeholder="Enter FIN / NRIC number"
+            />
+            <FilterSelect
+              label="Nationality"
+              required
+              searchable
+              value={approvalData.nationality}
+              options={(countryData as Array<{ nationality: string; name: string }>).map((c) => ({
+                label: c.nationality || c.name,
+                value: c.nationality || c.name,
+              }))}
+              onChange={(val) => setApprovalData((prev) => ({ ...prev, nationality: val }))}
+              buttonClassName="w-full justify-between"
+            />
+            <FilterSelect
+              label="Highest Academic Qualification"
+              required
+              searchable
+              value={approvalData.highestQualification}
+              options={[
+                "NO FORMAL QUALIFICATION",
+                "PRE-PRIMARY",
+                "LOWER PRIMARY",
+                "PRIMARY PSLE",
+                "PRIMARY PSLE EQUIVALENT",
+                "LOWER SECONDARY",
+                "LOWER SECONDARY EQUIVALENT",
+                "N LEVEL OR EQUIVALENT",
+                "O LEVEL OR EQUIVALENT",
+                "ITE SKILLS CERTIFICATION (ISC)",
+                "A LEVEL OR EQUIVALENT",
+                "NITEC/POST NITEC",
+                "HIGHER NITEC",
+                "MASTER NITEC",
+                "WSQ CERTIFICATE",
+                "WSQ HIGHER CERTIFICATE",
+                "WSQ ADVANCE CERTIFICATE",
+                "OTHER POST-SECONDARY QUALIFICATIONS",
+                "OTHER POST-SECONDARY CERTIFICATES",
+                "POLYTECHNIC DIPLOMA",
+                "ITE DIPLOMA",
+                "DIPLOMA (PEI)",
+                "DIPLOMA (OVERSEAS)",
+                "OTHERS (PROFESSIONAL QUALIFICATIONS)",
+                "WSQ DIPLOMA",
+                "WSQ SPECIALIST DIPLOMA",
+                "UNIVERSITY FIRST DEGREE",
+                "UNIVERSITY FIRST DEGREE (OVERSEAS - STUDIED ON CAMPUS)",
+                "UNIVERSITY FIRST DEGREE (THROUGH EDP/DISTANCE LEARNING)",
+                "UNIVERSITY POSTGRADUATE DIPLOMA",
+                "UNIVERSITY POSTGRADUATE MASTER DEGREE",
+                "UNIVERSITY POSTGRADUATE DOCTORATE DEGREE",
+                "WSQ GRADUATE CERTIFICATE",
+                "WSQ GRADUATE DIPLOMA",
+              ].map((q) => ({ label: q, value: q }))}
+              onChange={(val) => setApprovalData((prev) => ({ ...prev, highestQualification: val }))}
+              buttonClassName="w-full justify-between"
+            />
+            <FilterSelect
+              label="Identity / Pass Type"
+              required
+              searchable
+              value={approvalData.identityOrPassType}
+              options={[
+                "SINGAPOREAN",
+                "SINGAPORE PR",
+                "DEPENDENT'S PASS",
+                "WORK PASS",
+                "STUDENT'S PASS",
+                "LONG TERM VISIT PASS",
+                "SHORT TERM VISIT PASS",
+                "DIPLOMATIC PASS",
+              ].map((p) => ({ label: p, value: p }))}
+              onChange={(val) => setApprovalData((prev) => ({ ...prev, identityOrPassType: val }))}
+              buttonClassName="w-full justify-between"
+            />
+          </form>
+        </Modal>
       )}
     </motion.div>
   );

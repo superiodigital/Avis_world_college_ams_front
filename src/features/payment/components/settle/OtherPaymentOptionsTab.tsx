@@ -122,7 +122,7 @@ export const OtherPaymentOptionsTab: React.FC<OtherPaymentOptionsTabProps> = ({ 
   const handleProcessPayment = async () => {
     const numAmount = parseFloat(totalAmountToPay.replace(/,/g, ""));
     if (isNaN(numAmount) || numAmount <= 0) {
-      setAmountError("Please select at least one fee or enter a valid amount greater than SGD 0");
+      setAmountError("Please select at least one fee or enter a valid amount greater than zero");
       toast.error("Invalid Amount", {
         description: "Please specify a valid payment amount.",
       });
@@ -157,7 +157,7 @@ export const OtherPaymentOptionsTab: React.FC<OtherPaymentOptionsTabProps> = ({ 
       setIsSuccessModalOpen(true);
 
       toast.success("Payment Processed Successfully", {
-        description: `Receipt ${res.transaction.receiptNo} of SGD ${fmt(numAmount)} generated!`,
+        description: `Receipt ${res.transaction.receiptNo} of ${record.currency} ${fmt(numAmount)} generated!`,
       });
 
       onUpdate?.();
@@ -184,7 +184,7 @@ export const OtherPaymentOptionsTab: React.FC<OtherPaymentOptionsTabProps> = ({ 
           onClearSelection={handleClearSelection}
           onAddNewFee={handleAddNewFee}
           onRemoveFee={handleRemoveFee}
-          currency={record.currency || "SGD"}
+          currency={record.currency}
         />
 
         {/* Column 2: Payment Details Card */}
@@ -198,7 +198,7 @@ export const OtherPaymentOptionsTab: React.FC<OtherPaymentOptionsTabProps> = ({ 
           totalAmountToPay={totalAmountToPay}
           onTotalAmountToPayChange={setTotalAmountToPay}
           amountError={amountError}
-          currency={record.currency || "SGD"}
+          currency={record.currency}
           selectedCount={selectedItemIds.length}
           onCancel={handleCancel}
           onProcessPayment={handleProcessPayment}

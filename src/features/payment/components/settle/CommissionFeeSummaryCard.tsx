@@ -5,6 +5,7 @@ import { Button } from "@/components/ui/Button";
 import { cn } from "@/lib/utils";
 
 export interface CommissionFeeSummaryCardProps {
+  currency: string;
   agentShare: number;
   repShare: number;
   totalCourseFee?: number;
@@ -15,6 +16,7 @@ export interface CommissionFeeSummaryCardProps {
 }
 
 export const CommissionFeeSummaryCard: React.FC<CommissionFeeSummaryCardProps> = ({
+  currency,
   agentShare = 940.0,
   repShare = 940.0,
   totalAmountAfterComm = 681.5,
@@ -76,7 +78,7 @@ export const CommissionFeeSummaryCard: React.FC<CommissionFeeSummaryCardProps> =
           <div className="rounded-xl border border-brand-red/25 bg-brand-light-red/30 p-3">
             <span className="text-[10px] font-bold uppercase tracking-wider text-brand-red">Total Commission</span>
             <div className="mt-1 flex items-baseline gap-1">
-              <span className="font-mono text-base font-extrabold text-brand-red">SGD {fmt(totalCommissionSplit)}</span>
+              <span className="font-mono text-base font-extrabold text-brand-red">{currency} {fmt(totalCommissionSplit)}</span>
             </div>
             <p className="mt-0.5 text-[10px] text-text-secondary">Combined partner pool</p>
           </div>
@@ -85,7 +87,7 @@ export const CommissionFeeSummaryCard: React.FC<CommissionFeeSummaryCardProps> =
           <div className="rounded-xl border border-success/30 bg-success-light/40 p-3">
             <span className="text-[10px] font-bold uppercase tracking-wider text-success">College Net</span>
             <div className="mt-1 flex items-baseline gap-1">
-              <span className="font-mono text-base font-extrabold text-success">SGD {fmt(totalAmountAfterComm)}</span>
+              <span className="font-mono text-base font-extrabold text-success">{currency} {fmt(totalAmountAfterComm)}</span>
             </div>
             <p className="mt-0.5 text-[10px] text-text-secondary">29.1% net realization</p>
           </div>
@@ -110,9 +112,9 @@ export const CommissionFeeSummaryCard: React.FC<CommissionFeeSummaryCardProps> =
           </div>
 
           {/* Exact rows requested by user: */}
-          {/* Agent Share - SGD 940.00 */}
-          {/* Rep Share - SGD 940.00 */}
-          {/* Total - SGD 1,880.00 */}
+          {/* Agent Share - {currency} 940.00 */}
+          {/* Rep Share - {currency} 940.00 */}
+          {/* Total - {currency} 1,880.00 */}
           <div className="space-y-2 text-xs">
             {/* 1. Agent Share */}
             <div className="flex items-center justify-between text-text-secondary">
@@ -120,7 +122,7 @@ export const CommissionFeeSummaryCard: React.FC<CommissionFeeSummaryCardProps> =
                 <Building2 className="h-3.5 w-3.5 text-burgundy-primary" />
                 Agent Share
               </span>
-              <span className="font-mono font-bold text-text-primary">SGD {fmt(agentShare)}</span>
+              <span className="font-mono font-bold text-text-primary">{currency} {fmt(agentShare)}</span>
             </div>
 
             {/* 2. Rep Share */}
@@ -129,13 +131,13 @@ export const CommissionFeeSummaryCard: React.FC<CommissionFeeSummaryCardProps> =
                 <UserCheck className="h-3.5 w-3.5 text-brand-red" />
                 Rep Share
               </span>
-              <span className="font-mono font-bold text-text-primary">SGD {fmt(repShare)}</span>
+              <span className="font-mono font-bold text-text-primary">{currency} {fmt(repShare)}</span>
             </div>
 
             {/* 3. Total */}
             <div className="flex items-center justify-between border-t border-brand-border/70 pt-2 font-bold text-text-primary">
               <span className="text-xs uppercase tracking-wide">Total</span>
-              <span className="font-mono text-sm font-extrabold text-burgundy-primary">SGD {fmt(totalCommissionSplit)}</span>
+              <span className="font-mono text-sm font-extrabold text-burgundy-primary">{currency} {fmt(totalCommissionSplit)}</span>
             </div>
           </div>
 
@@ -145,12 +147,12 @@ export const CommissionFeeSummaryCard: React.FC<CommissionFeeSummaryCardProps> =
               <div
                 style={{ width: `${agentPct}%` }}
                 className="bg-burgundy-primary transition-all duration-300"
-                title={`Agent Share: SGD ${fmt(agentShare)}`}
+                title={`Agent Share: ${currency} ${fmt(agentShare)}`}
               />
               <div
                 style={{ width: `${repPct}%` }}
                 className="bg-[#a64c61] transition-all duration-300"
-                title={`Rep Share: SGD ${fmt(repShare)}`}
+                title={`Rep Share: ${currency} ${fmt(repShare)}`}
               />
             </div>
             <div className="flex items-center justify-between text-[10px] text-text-muted">
@@ -187,7 +189,7 @@ export const CommissionFeeSummaryCard: React.FC<CommissionFeeSummaryCardProps> =
                 </div>
               </div>
               <div className="text-right">
-                <span className="font-mono text-xs font-bold text-text-primary">SGD {fmt(agentShare)}</span>
+                <span className="font-mono text-xs font-bold text-text-primary">{currency} {fmt(agentShare)}</span>
                 <span className="block text-[10px] font-medium text-text-muted">{agentPct.toFixed(1)}% split</span>
               </div>
             </div>
@@ -210,7 +212,7 @@ export const CommissionFeeSummaryCard: React.FC<CommissionFeeSummaryCardProps> =
                 </div>
               </div>
               <div className="text-right">
-                <span className="font-mono text-xs font-bold text-text-primary">SGD {fmt(repShare)}</span>
+                <span className="font-mono text-xs font-bold text-text-primary">{currency} {fmt(repShare)}</span>
                 <span className="block text-[10px] font-medium text-text-muted">{repPct.toFixed(1)}% split</span>
               </div>
             </div>
@@ -226,7 +228,7 @@ export const CommissionFeeSummaryCard: React.FC<CommissionFeeSummaryCardProps> =
       <div className="mt-4 flex items-center gap-1.5 border-t border-brand-border/60 pt-2 text-[10px] text-text-muted">
         <ShieldCheck className="h-3.5 w-3.5 shrink-0 text-success" />
         <span>
-          Commission Pool: SGD {fmt(totalCommissionSplit)} split as Agent SGD {fmt(agentShare)} & Rep SGD {fmt(repShare)}.
+          Commission Pool: {currency} {fmt(totalCommissionSplit)} split as Agent {currency} {fmt(agentShare)} & Rep {currency} {fmt(repShare)}.
         </span>
       </div>
     </motion.div>

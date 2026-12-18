@@ -178,6 +178,11 @@ export const CoursesTab: React.FC<CoursesTabProps> = ({ className, levelFilter }
                 {course.courseType || course.level}
               </span>
             </div>
+            {course.requirementDescription && (
+              <p className="line-clamp-2 text-[11px] text-text-muted" title={course.requirementDescription}>
+                {course.requirementDescription}
+              </p>
+            )}
           </div>
         ),
       },

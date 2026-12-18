@@ -541,3 +541,20 @@ test("document previews refresh the student ID after an SMS edit instead of reus
   current='EDITED';const next=await getStudentForDocumentPreview(id);assert.equal(next.studentId,'EDITED');assert.equal(calls,2);
   await assert.rejects(()=>getStudentForDocumentPreview('invalid'),/Valid student ID/);assert.equal(calls,2);
 });
+
+test("payments preserve server currency and use old AMS money formatting without conversion", async () => {
+  const { getPaymentPage, formatPaymentMoney } = await load('export { getPaymentPage } from "./src/services/payments"; export { formatPaymentMoney } from "./src/features/payment/utils/currency";');
+  globalThis.fetch = async url => {
+    const query = new URL(url);
+    assert.equal(query.pathname, "/api/admin/payments/get-all-payments");
+    assert.equal(query.searchParams.get("page"), "2");
+    assert.equal(query.searchParams.get("limit"), "8");
+    return json({ data: [{ _id: "inr", currency: "INR", totalFees: 1234.5 }, { _id: "sgd", currency: "SGD", totalFees: 100 }], pagination: { totalRecords: 10 } });
+  };
+  const page = await getPaymentPage({ page: 2, limit: 8 });
+  assert.equal(page.records[0].currency, "INR");
+  assert.equal(page.records[0].totalFee, 1234.5);
+  assert.equal(formatPaymentMoney(page.records[0].totalFee, page.records[0].currency), "₹ 1,234.50");
+  assert.equal(formatPaymentMoney(page.records[1].totalFee, page.records[1].currency), "SGD 100.00");
+  assert.equal(page.total, 10);
+});

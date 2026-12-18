@@ -6,6 +6,7 @@ import { Button } from "@/components/ui/Button";
 import { toast } from "@/components/common/ToastMessage";
 
 export interface ChangeSplitModalProps {
+  currency: string;
   isOpen: boolean;
   onClose: () => void;
   initialAgentShare: number;
@@ -14,6 +15,7 @@ export interface ChangeSplitModalProps {
 }
 
 export const ChangeSplitModal: React.FC<ChangeSplitModalProps> = ({
+  currency,
   isOpen,
   onClose,
   initialAgentShare,
@@ -106,7 +108,7 @@ export const ChangeSplitModal: React.FC<ChangeSplitModalProps> = ({
             </div>
             <div className="text-right">
               <span className="font-mono text-base font-extrabold text-burgundy-primary">
-                SGD {fmt(currentCombinedTotal)}
+                {currency} {fmt(currentCombinedTotal)}
               </span>
               <span className="block text-[10px] text-text-muted">Combined Pool</span>
             </div>
@@ -128,7 +130,7 @@ export const ChangeSplitModal: React.FC<ChangeSplitModalProps> = ({
                 <span className="block font-bold text-text-primary">50% / 50%</span>
                 <span className="text-[10px] text-text-muted">Equal Split</span>
               </div>
-              <span className="font-mono text-[11px] font-bold text-burgundy-primary">SGD 940.00 ea</span>
+              <span className="font-mono text-[11px] font-bold text-burgundy-primary">{currency} {fmt(currentCombinedTotal / 2)} ea</span>
             </button>
 
             <button
@@ -182,7 +184,7 @@ export const ChangeSplitModal: React.FC<ChangeSplitModalProps> = ({
               </span>
             </div>
             <Input
-              prefix={<span className="font-mono text-xs font-bold text-text-muted">SGD</span>}
+              prefix={<span className="font-mono text-xs font-bold text-text-muted">{currency}</span>}
               value={modalAgentShare}
               onChange={(e) => setModalAgentShare(e.target.value)}
               placeholder="940.00"
@@ -202,7 +204,7 @@ export const ChangeSplitModal: React.FC<ChangeSplitModalProps> = ({
               </span>
             </div>
             <Input
-              prefix={<span className="font-mono text-xs font-bold text-text-muted">SGD</span>}
+              prefix={<span className="font-mono text-xs font-bold text-text-muted">{currency}</span>}
               value={modalRepShare}
               onChange={(e) => setModalRepShare(e.target.value)}
               placeholder="940.00"
@@ -217,7 +219,7 @@ export const ChangeSplitModal: React.FC<ChangeSplitModalProps> = ({
           <div className="flex items-center justify-between text-[11px] font-semibold text-text-secondary">
             <span>Split Preview</span>
             <span className="font-mono font-bold text-burgundy-primary">
-              SGD {fmt(currentCombinedTotal)}
+              {currency} {fmt(currentCombinedTotal)}
             </span>
           </div>
           <div className="flex h-3 w-full overflow-hidden rounded-full bg-brand-border/60">
@@ -231,8 +233,8 @@ export const ChangeSplitModal: React.FC<ChangeSplitModalProps> = ({
             />
           </div>
           <div className="flex justify-between font-medium text-[10px] text-text-muted">
-            <span>Agent: SGD {fmt(currentAgent)}</span>
-            <span>Rep: SGD {fmt(currentRep)}</span>
+            <span>Agent: {currency} {fmt(currentAgent)}</span>
+            <span>Rep: {currency} {fmt(currentRep)}</span>
           </div>
         </div>
 

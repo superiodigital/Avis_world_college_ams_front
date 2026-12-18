@@ -201,21 +201,21 @@ export const AppPaymentDetailsCard: React.FC<AppPaymentDetailsCardProps> = ({
                 onClick={() => onApplyPresetAmount(0, "Nil")}
                 className="rounded-lg border border-brand-border bg-brand-bg px-2 py-0.5 font-mono text-[10px] font-semibold text-text-secondary hover:border-burgundy-primary/40 hover:text-burgundy-primary"
               >
-                SGD 0.00 (Nil)
+                {currency} 0.00 (Nil)
               </button>
               <button
                 type="button"
                 onClick={() => onApplyPresetAmount(109, "Standard App Fee")}
                 className="rounded-lg border border-brand-border bg-brand-bg px-2 py-0.5 font-mono text-[10px] font-semibold text-text-secondary hover:border-burgundy-primary/40 hover:text-burgundy-primary"
               >
-                SGD 109.00 (Standard)
+                {currency} 109.00 (Standard)
               </button>
               <button
                 type="button"
                 onClick={() => onApplyPresetAmount(218, "Registration & App Fee")}
                 className="rounded-lg border border-brand-border bg-brand-bg px-2 py-0.5 font-mono text-[10px] font-semibold text-text-secondary hover:border-burgundy-primary/40 hover:text-burgundy-primary"
               >
-                SGD 218.00 (Full Reg)
+                {currency} 218.00 (Full Reg)
               </button>
             </div>
           </div>

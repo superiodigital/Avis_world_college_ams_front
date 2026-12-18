@@ -92,20 +92,35 @@ export const AddStudentModal: React.FC<AddStudentModalProps> = ({ isOpen, onClos
   const [idType, setIdType] = useState<"NRIC" | "Passport">("Passport");
   const [idNumber, setIdNumber] = useState<string>("");
   const [dateOfBirth, setDateOfBirth] = useState<string>("");
+  const [guardianName, setGuardianName] = useState<string>("");
+  const [guardianDocumentType, setGuardianDocumentType] = useState<"" | "passport" | "nric">("");
+  const [guardianPassport, setGuardianPassport] = useState<string>("");
+  const [guardianNric, setGuardianNric] = useState<string>("");
+
+  const isUnder18 = useMemo(() => {
+    if (!dateOfBirth) return false;
+    const dob = new Date(dateOfBirth);
+    if (Number.isNaN(dob.getTime())) return false;
+    const today = new Date();
+    let age = today.getFullYear() - dob.getFullYear();
+    const m = today.getMonth() - dob.getMonth();
+    if (m < 0 || (m === 0 && today.getDate() < dob.getDate())) age--;
+    return age < 18;
+  }, [dateOfBirth]);
 
   // 2. Education Information
-  const [courseType, setCourseType] = useState<(typeof COURSE_TYPES)[number]>("Post Graduation");
+  const [courseType, setCourseType] = useState<string>("");
   const [courseTitle, setCourseTitle] = useState<string>("");
   const { COURSE_CATALOG, PAYMENT_SCHEMES, AGENTS_LIST, REPRESENTATIVES_LIST, INTAKE_NAMES, intakeRows, paymentSchemeOptions, schemes, selectedCourseType, loading: optionsLoading, error: optionsError } = useAdmissionOptions(courseTitle);
-  const [coursePaymentScheme, setCoursePaymentScheme] = useState<string>(PAYMENT_SCHEMES[0] || "");
+  const [coursePaymentScheme, setCoursePaymentScheme] = useState<string>("");
 
   // 3. Agents and Representatives
-  const [agent, setAgent] = useState<string>(AGENTS_LIST[0] || "");
-  const [representative, setRepresentative] = useState<string>(REPRESENTATIVES_LIST[0] || "");
+  const [agent, setAgent] = useState<string>("");
+  const [representative, setRepresentative] = useState<string>("");
 
   // 4. Intake Information
-  const [intakeName, setIntakeName] = useState<string>(INTAKE_NAMES[0] || "");
-  const [intakeMonth, setIntakeMonth] = useState<string>("January");
+  const [intakeName, setIntakeName] = useState<string>("");
+  const [intakeMonth, setIntakeMonth] = useState<string>("");
   const [intakeDate, setIntakeDate] = useState<string>("");
   const [finalExamResultDate, setFinalExamResultDate] = useState<string>("");
   const [confermentDate, setConfermentDate] = useState<string>("");
@@ -113,7 +128,9 @@ export const AddStudentModal: React.FC<AddStudentModalProps> = ({ isOpen, onClos
   const [enrollmentDate, setEnrollmentDate] = useState<string>("");
 
   useEffect(() => {
-    const selected = intakeRows.find(row => row.name === intakeName);
+    if (!intakeName) return;
+    const selected = intakeRows.find(row => row.name === intakeName || row.intakeName === intakeName);
+    if (!selected) return;
     const schedule = intakeSchedule(selected);
     setIntakeMonth(schedule.intakeMonth);
     setIntakeDate(schedule.intakeDate);
@@ -124,7 +141,8 @@ export const AddStudentModal: React.FC<AddStudentModalProps> = ({ isOpen, onClos
   // 5. Payment Information
   const [discount, setDiscount] = useState<string>("");
   const [totalCourseAmount, setTotalCourseAmount] = useState<string>("");
-  const [paymentMethod, setPaymentMethod] = useState<"One Time Settlement" | "Installment">("One Time Settlement");
+  const [paymentMethod, setPaymentMethod] = useState<"" | "One Time Settlement" | "Installment">("");
+  const [dueDate, setDueDate] = useState<string>("");
 
   // 6. Additional Information
   const [country, setCountry] = useState<string>("Singapore");
@@ -137,8 +155,8 @@ export const AddStudentModal: React.FC<AddStudentModalProps> = ({ isOpen, onClos
 
   // Filter courses by selected course type
   const availableCourses = useMemo(() => {
-    return COURSE_CATALOG.filter((c) => c.level === courseType);
-  }, [courseType]);
+    return COURSE_CATALOG.filter((c) => !courseType || c.level === courseType);
+  }, [courseType, COURSE_CATALOG]);
 
   // Country options dynamically mapped from country.json
   const countryOptions: FilterSelectOption[] = useMemo(() => {
@@ -149,14 +167,12 @@ export const AddStudentModal: React.FC<AddStudentModalProps> = ({ isOpen, onClos
     }));
   }, []);
 
-  // Update selected course title and default fee when Course Type changes
+  // Clear selected course and fee when Course Type changes
   const handleCourseTypeChange = (newType: (typeof COURSE_TYPES)[number]) => {
     setCourseType(newType);
-    const firstMatching = COURSE_CATALOG.find((c) => c.level === newType);
-    if (firstMatching) {
-      setCourseTitle(firstMatching.title);
-      setTotalCourseAmount(firstMatching.defaultFee);
-    }
+    setCourseTitle("");
+    setCoursePaymentScheme("");
+    setTotalCourseAmount("");
   };
 
   // Update fee when specific course is selected
@@ -218,6 +234,13 @@ export const AddStudentModal: React.FC<AddStudentModalProps> = ({ isOpen, onClos
 
     if (!dateOfBirth) {
       errs.dateOfBirth = "Date of birth is required";
+    }
+
+    if (isUnder18) {
+      if (!guardianName.trim()) errs.guardianName = "Guardian Name is required";
+      if (!guardianDocumentType) errs.guardianDocumentType = "Choose a Guardian ID is required";
+      if (guardianDocumentType === "passport" && !guardianPassport.trim()) errs.guardianPassport = "Guardian Passport is required";
+      if (guardianDocumentType === "nric" && !guardianNric.trim()) errs.guardianNric = "Guardian NRIC is required";
     }
 
     if (!courseTitle.trim()) {
@@ -314,7 +337,16 @@ export const AddStudentModal: React.FC<AddStudentModalProps> = ({ isOpen, onClos
         completionDate: formattedCompletionDate,
         discount: discount.trim() || undefined,
         totalCourseAmount: totalCourseAmount.trim(),
-        paymentMethod: paymentMethod,
+        paymentMethod: paymentMethod || "One Time Settlement",
+        ...(paymentMethod === "One Time Settlement" && dueDate ? { dueDate } : {}),
+        ...(isUnder18
+          ? {
+              guardianName: guardianName.trim(),
+              guardianDocumentType,
+              guardianPassport: guardianDocumentType === "passport" ? guardianPassport.trim() : undefined,
+              guardianNric: guardianDocumentType === "nric" ? guardianNric.trim() : undefined,
+            }
+          : {}),
         address: sanitizeInput(address),
       };
 
@@ -337,13 +369,17 @@ export const AddStudentModal: React.FC<AddStudentModalProps> = ({ isOpen, onClos
     setIdType("Passport");
     setIdNumber("");
     setDateOfBirth("");
-    setCourseType("Post Graduation");
+    setGuardianName("");
+    setGuardianDocumentType("");
+    setGuardianPassport("");
+    setGuardianNric("");
+    setCourseType("");
     setCourseTitle("");
-    setCoursePaymentScheme(PAYMENT_SCHEMES[0] || "");
-    setAgent(AGENTS_LIST[0] || "");
-    setRepresentative(REPRESENTATIVES_LIST[0] || "");
-    setIntakeName(INTAKE_NAMES[0] || "");
-    setIntakeMonth("January");
+    setCoursePaymentScheme("");
+    setAgent("");
+    setRepresentative("");
+    setIntakeName("");
+    setIntakeMonth("");
     setIntakeDate("");
     setFinalExamResultDate("");
     setConfermentDate("");
@@ -351,7 +387,8 @@ export const AddStudentModal: React.FC<AddStudentModalProps> = ({ isOpen, onClos
     setEnrollmentDate("");
     setDiscount("");
     setTotalCourseAmount("");
-    setPaymentMethod("One Time Settlement");
+    setPaymentMethod("");
+    setDueDate("");
     setCountry("Singapore");
     setAddress("");
     setErrors({});
@@ -557,6 +594,86 @@ export const AddStudentModal: React.FC<AddStudentModalProps> = ({ isOpen, onClos
                 />
                 {errors.dateOfBirth && <p className="mt-1 text-[11px] text-brand-red">{errors.dateOfBirth}</p>}
               </div>
+
+              {isUnder18 && (
+                <div className="sm:col-span-2 grid grid-cols-1 gap-3.5 rounded-xl border border-burgundy-primary/25 bg-burgundy-primary/5 p-3.5 sm:grid-cols-2">
+                  <div className="sm:col-span-2">
+                    <p className="text-[11px] font-bold uppercase tracking-wider text-burgundy-primary">
+                      Guardian Details (Required for students under 18)
+                    </p>
+                  </div>
+                  <div>
+                    <label className="mb-1 block text-xs font-semibold text-text-secondary">
+                      Guardian Name <span className="text-brand-red">*</span>
+                    </label>
+                    <input
+                      type="text"
+                      value={guardianName}
+                      onChange={(e) => {
+                        setGuardianName(e.target.value);
+                        if (errors.guardianName) setErrors((prev) => ({ ...prev, guardianName: "" }));
+                      }}
+                      placeholder="Enter guardian full name"
+                      className={`w-full rounded-xl border ${errors.guardianName ? "border-brand-red ring-1 ring-brand-red" : "border-brand-border"} bg-white px-3 py-2 text-xs text-text-primary`}
+                    />
+                    {errors.guardianName && <p className="mt-1 text-[11px] text-brand-red">{errors.guardianName}</p>}
+                  </div>
+                  <div>
+                    <FilterSelect
+                      label="Guardian ID Type"
+                      required
+                      hasError={Boolean(errors.guardianDocumentType)}
+                      value={guardianDocumentType}
+                      options={[
+                        { label: "Passport", value: "passport" },
+                        { label: "NRIC", value: "nric" },
+                      ]}
+                      onChange={(val) => {
+                        setGuardianDocumentType(val as "" | "passport" | "nric");
+                        if (errors.guardianDocumentType) setErrors((prev) => ({ ...prev, guardianDocumentType: "" }));
+                      }}
+                      buttonClassName="bg-white border-brand-border py-2 px-3 text-xs rounded-xl"
+                    />
+                    {errors.guardianDocumentType && <p className="mt-1 text-[11px] text-brand-red">{errors.guardianDocumentType}</p>}
+                  </div>
+                  {guardianDocumentType === "passport" && (
+                    <div className="sm:col-span-2">
+                      <label className="mb-1 block text-xs font-semibold text-text-secondary">
+                        Guardian Passport <span className="text-brand-red">*</span>
+                      </label>
+                      <input
+                        type="text"
+                        value={guardianPassport}
+                        onChange={(e) => {
+                          setGuardianPassport(e.target.value);
+                          if (errors.guardianPassport) setErrors((prev) => ({ ...prev, guardianPassport: "" }));
+                        }}
+                        placeholder="Enter guardian passport number"
+                        className={`w-full rounded-xl border ${errors.guardianPassport ? "border-brand-red ring-1 ring-brand-red" : "border-brand-border"} bg-white px-3 py-2 text-xs text-text-primary`}
+                      />
+                      {errors.guardianPassport && <p className="mt-1 text-[11px] text-brand-red">{errors.guardianPassport}</p>}
+                    </div>
+                  )}
+                  {guardianDocumentType === "nric" && (
+                    <div className="sm:col-span-2">
+                      <label className="mb-1 block text-xs font-semibold text-text-secondary">
+                        Guardian NRIC <span className="text-brand-red">*</span>
+                      </label>
+                      <input
+                        type="text"
+                        value={guardianNric}
+                        onChange={(e) => {
+                          setGuardianNric(e.target.value);
+                          if (errors.guardianNric) setErrors((prev) => ({ ...prev, guardianNric: "" }));
+                        }}
+                        placeholder="Enter guardian NRIC number"
+                        className={`w-full rounded-xl border ${errors.guardianNric ? "border-brand-red ring-1 ring-brand-red" : "border-brand-border"} bg-white px-3 py-2 text-xs text-text-primary`}
+                      />
+                      {errors.guardianNric && <p className="mt-1 text-[11px] text-brand-red">{errors.guardianNric}</p>}
+                    </div>
+                  )}
+                </div>
+              )}
 
               {/* Choose an ID & ID Number */}
               <div>
@@ -928,10 +1045,24 @@ export const AddStudentModal: React.FC<AddStudentModalProps> = ({ isOpen, onClos
                     { label: "One Time Settlement", value: "One Time Settlement" },
                     { label: "Installment", value: "Installment" },
                   ]}
-                  onChange={(val) => setPaymentMethod(val as "One Time Settlement" | "Installment")}
+                  onChange={(val) => setPaymentMethod(val as "" | "One Time Settlement" | "Installment")}
                   buttonClassName="bg-white border-brand-border py-2 px-3 text-xs rounded-xl"
                 />
               </div>
+
+              {paymentMethod === "One Time Settlement" && (
+                <div>
+                  <label className="mb-1 block text-xs font-semibold text-text-secondary">
+                    Due Date
+                  </label>
+                  <input
+                    type="date"
+                    value={dueDate}
+                    onChange={(e) => setDueDate(e.target.value)}
+                    className="w-full rounded-xl border border-brand-border bg-white px-3 py-2 text-xs text-text-primary transition-all focus:border-burgundy-primary focus:outline-none focus:ring-1 focus:ring-burgundy-primary"
+                  />
+                </div>
+              )}
             </div>
           </div>
 

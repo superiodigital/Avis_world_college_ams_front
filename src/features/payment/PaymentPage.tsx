@@ -1,3 +1,4 @@
+import { formatPaymentMoney } from "./utils/currency";
 import React, { useState, useMemo, useEffect } from "react";
 import { useSearchParams, useNavigate, Link } from "react-router-dom";
 import { motion, AnimatePresence, useReducedMotion, Variants } from "framer-motion";
@@ -280,7 +281,7 @@ export const PaymentPage: React.FC = () => {
         minWidth: 110,
         className: "border-r border-brand-border/40 text-right font-mono font-bold text-text-primary whitespace-nowrap",
         headerClassName: "text-right",
-        cell: (item) => `${item.currency} ${item.totalFee.toLocaleString()}`,
+        cell: (item) => formatPaymentMoney(item.totalFee, item.currency),
       },
       {
         key: "amountToCollege",
@@ -289,7 +290,7 @@ export const PaymentPage: React.FC = () => {
         minWidth: 130,
         className: "border-r border-brand-border/40 text-right font-mono font-bold text-emerald-700 whitespace-nowrap",
         headerClassName: "text-right",
-        cell: (item) => `${item.currency} ${item.amountToCollege.toLocaleString()}`,
+        cell: (item) => formatPaymentMoney(item.amountToCollege, item.currency),
       },
       {
         key: "repCommission",
@@ -299,7 +300,7 @@ export const PaymentPage: React.FC = () => {
         minWidth: 120,
         className: "border-r border-brand-border/40 text-right font-mono font-bold text-burgundy-primary whitespace-nowrap",
         headerClassName: "text-right",
-        cell: (item) => `${item.currency} ${item.repCommission.toLocaleString()}`,
+        cell: (item) => formatPaymentMoney(item.repCommission, item.currency),
       },
       {
         key: "agentCommission",
@@ -309,7 +310,7 @@ export const PaymentPage: React.FC = () => {
         minWidth: 130,
         className: "border-r border-brand-border/40 text-right font-mono font-bold text-brand-red whitespace-nowrap",
         headerClassName: "text-right",
-        cell: (item) => `${item.currency} ${item.agentCommission.toLocaleString()}`,
+        cell: (item) => formatPaymentMoney(item.agentCommission, item.currency),
       },
       {
         key: "status",
@@ -595,7 +596,7 @@ export const PaymentPage: React.FC = () => {
                     inputMode="numeric"
                     size="sm"
                     isMono={true}
-                    prefix="SGD"
+                    prefix="Amount"
                     placeholder="e.g. 10,000"
                     value={minAmount}
                     onChange={(e) => setMinAmount(e.target.value.replace(/[^0-9]/g, ""))}
@@ -632,7 +633,7 @@ export const PaymentPage: React.FC = () => {
                     inputMode="numeric"
                     size="sm"
                     isMono={true}
-                    prefix="SGD"
+                    prefix="Amount"
                     placeholder="e.g. 20,000"
                     value={maxAmount}
                     onChange={(e) => setMaxAmount(e.target.value.replace(/[^0-9]/g, ""))}
@@ -755,7 +756,7 @@ export const PaymentPage: React.FC = () => {
                               className="shadow-2xs inline-flex items-center gap-1 rounded-lg border border-burgundy-primary/25 bg-burgundy-primary/10 px-2 py-0.5 text-[11px] font-semibold text-burgundy-primary"
                             >
                               <span>
-                                Min Fee: <strong className="font-mono font-bold">SGD {Number(minAmount).toLocaleString()}</strong>
+                                Min Fee: <strong className="font-mono font-bold">{Number(minAmount).toLocaleString()}</strong>
                               </span>
                               <button
                                 type="button"
@@ -778,7 +779,7 @@ export const PaymentPage: React.FC = () => {
                               className="shadow-2xs inline-flex items-center gap-1 rounded-lg border border-burgundy-primary/25 bg-burgundy-primary/10 px-2 py-0.5 text-[11px] font-semibold text-burgundy-primary"
                             >
                               <span>
-                                Max Fee: <strong className="font-mono font-bold">SGD {Number(maxAmount).toLocaleString()}</strong>
+                                Max Fee: <strong className="font-mono font-bold">{Number(maxAmount).toLocaleString()}</strong>
                               </span>
                               <button
                                 type="button"

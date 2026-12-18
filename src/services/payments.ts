@@ -64,7 +64,7 @@ export async function getTransactionPage(query: TransactionQuery, signal?: Abort
     return { ...mapTransaction(r), status: r.transactionStatus || "Pending", paymentId: idOf(r.paymentId), studentId: idOf(r.studentId),
       studentName: r.studentName || "", studentCode: r.studentCode || "", studentEmail: r.studentEmail || "", collegeName: r.collegeName || "", course: r.courseName || "",
       rowNumber: (query.page - 1) * query.limit + index + 1, repCommission: Number(r.splittedCommissionRep || 0), agentCommission: Number(r.splittedCommissionAgent || 0),
-      date: Number.isNaN(timestamp.getTime()) ? "" : timestamp.toLocaleDateString("en-GB"), time: Number.isNaN(timestamp.getTime()) ? "" : timestamp.toLocaleTimeString("en-GB", { hour: "2-digit", minute: "2-digit" }),
+      date: Number.isNaN(timestamp.getTime()) ? "" : timestamp.toLocaleDateString("en-GB", { day: "2-digit", month: "2-digit", year: "2-digit" }), time: Number.isNaN(timestamp.getTime()) ? "" : timestamp.toLocaleTimeString("en-GB", { hour: "2-digit", minute: "2-digit" }),
     };
   });
   return { records, total: Number(response.pagination?.totalRecords || 0) };

@@ -4,6 +4,7 @@ import { Calculator, Receipt } from "lucide-react";
 import { cn } from "@/lib/utils";
 
 export interface FeeSummaryCardProps {
+  currency: string;
   totalFee?: number;
   outstandingAmount?: number;
   isSettled?: boolean;
@@ -21,6 +22,7 @@ export interface FeeSummaryCardProps {
 }
 
 export const FeeSummaryCard: React.FC<FeeSummaryCardProps> = ({
+  currency,
   totalFee = 2561.5,
   outstandingAmount,
   isSettled = false,
@@ -81,7 +83,7 @@ export const FeeSummaryCard: React.FC<FeeSummaryCardProps> = ({
           <div className="rounded-xl border border-brand-border/80 bg-brand-bg/50 p-3">
             <span className="text-[10px] font-bold uppercase tracking-wider text-text-muted">Total Fee</span>
             <div className="mt-1 flex items-baseline gap-1">
-              <span className="font-mono text-base font-extrabold text-text-primary">SGD {fmt(totalFee)}</span>
+              <span className="font-mono text-base font-extrabold text-text-primary">{currency} {fmt(totalFee)}</span>
             </div>
             <p className="mt-0.5 text-[10px] text-text-secondary">Gross institutional sum</p>
           </div>
@@ -94,7 +96,7 @@ export const FeeSummaryCard: React.FC<FeeSummaryCardProps> = ({
             </div>
             <div className="mt-1 flex items-baseline gap-1">
               <span className="font-mono text-base font-extrabold text-burgundy-primary">
-                SGD {fmt(currentOutstanding)}
+                {currency} {fmt(currentOutstanding)}
               </span>
             </div>
             <p className="mt-0.5 text-[10px] text-text-secondary">
@@ -118,19 +120,19 @@ export const FeeSummaryCard: React.FC<FeeSummaryCardProps> = ({
             {/* 1. Tuition Fee */}
             <div className="flex items-center justify-between text-text-secondary">
               <span>Tuition Fee</span>
-              <span className="font-mono font-semibold text-text-primary">SGD {fmt(tuitionFee)}</span>
+              <span className="font-mono font-semibold text-text-primary">{currency} {fmt(tuitionFee)}</span>
             </div>
 
             {/* 2. Fee Protection */}
             <div className="flex items-center justify-between text-text-secondary">
               <span>Fee Protection</span>
-              <span className="font-mono font-semibold text-text-primary">SGD {fmt(feeProtection)}</span>
+              <span className="font-mono font-semibold text-text-primary">{currency} {fmt(feeProtection)}</span>
             </div>
 
             {/* 3. Amount (Excl. GST) */}
             <div className="flex items-center justify-between border-t border-brand-border/60 pt-1.5 font-medium text-text-primary">
               <span className="font-bold">Amount (Excl. GST)</span>
-              <span className="font-mono font-bold text-text-primary">SGD {fmt(amountExclGst)}</span>
+              <span className="font-mono font-bold text-text-primary">{currency} {fmt(amountExclGst)}</span>
             </div>
 
             {/* 4. GST (9%) */}
@@ -139,14 +141,14 @@ export const FeeSummaryCard: React.FC<FeeSummaryCardProps> = ({
                 GST ({gstRatePercent}%)
                 <span className="text-[10px] text-text-muted">Govt. Tax</span>
               </span>
-              <span className="font-mono font-semibold text-text-primary">SGD {fmt(gstAmount)}</span>
+              <span className="font-mono font-semibold text-text-primary">{currency} {fmt(gstAmount)}</span>
             </div>
 
             {/* 5. Total Course Fee */}
             <div className="flex items-center justify-between rounded-lg border border-burgundy-primary/20 bg-brand-light-red/40 px-2.5 py-2 font-bold text-burgundy-primary">
               <span className="text-xs uppercase tracking-wide">Total Course Fee</span>
               <span className="font-mono text-sm font-extrabold text-burgundy-primary">
-                SGD {fmt(totalCourseFee)}
+                {currency} {fmt(totalCourseFee)}
               </span>
             </div>
           </div>
@@ -162,7 +164,7 @@ export const FeeSummaryCard: React.FC<FeeSummaryCardProps> = ({
             </div>
             <div className="text-right">
               <span className="font-mono text-base font-black text-success">
-                SGD {fmt(totalAmountAfterComm)}
+                {currency} {fmt(totalAmountAfterComm)}
               </span>
               <span className="block text-[10px] font-bold text-success/80">29.1% retained</span>
             </div>
@@ -172,7 +174,7 @@ export const FeeSummaryCard: React.FC<FeeSummaryCardProps> = ({
 
       {/* Bottom Footnote */}
       <div className="mt-4 border-t border-brand-border/60 pt-2 text-[10px] text-text-muted">
-        <span className="font-semibold text-text-secondary">Institutional Note:</span> Total fee SGD {fmt(totalFee)} includes SGD {fmt(adminAppFee)} application & registration fees (inclusive of {gstRatePercent}% GST).
+        <span className="font-semibold text-text-secondary">Institutional Note:</span> Total fee {currency} {fmt(totalFee)} includes {currency} {fmt(adminAppFee)} application & registration fees (inclusive of {gstRatePercent}% GST).
       </div>
     </motion.div>
   );

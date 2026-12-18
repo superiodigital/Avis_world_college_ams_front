@@ -60,6 +60,8 @@ export const StudentProfileHeader: React.FC<StudentProfileHeaderProps> = ({ stud
   const [copiedEmail, setCopiedEmail] = useState(false);
   const [copiedPhone, setCopiedPhone] = useState(false);
   const [isZoomModalOpen, setIsZoomModalOpen] = useState(false);
+  const [avatarError, setAvatarError] = useState(false);
+  useEffect(() => { setAvatarError(false); }, [student.avatar]);
 
   useEffect(() => {
     if (!isZoomModalOpen) return;
@@ -121,10 +123,11 @@ export const StudentProfileHeader: React.FC<StudentProfileHeaderProps> = ({ stud
                   title="Click to zoom student photo"
                   className="group/avatar relative block h-24 w-24 overflow-hidden rounded-2xl border-4 border-white bg-brand-bg shadow-md ring-1 ring-brand-border transition-all duration-300 hover:ring-2 hover:ring-burgundy-primary/50 focus:outline-none focus:ring-2 focus:ring-burgundy-primary sm:h-28 sm:w-28"
                 >
-                  {student.avatar ? (
+                  {student.avatar && !avatarError ? (
                     <img
                       src={student.avatar}
                       alt={student.name}
+                      onError={() => setAvatarError(true)}
                       className="h-full w-full object-cover transition-transform duration-300 group-hover/avatar:scale-110"
                     />
                   ) : (

@@ -12,11 +12,12 @@ function dateInput(value?: string): string {
 }
 
 export function intakeSchedule(intake?: CollegeIntake) {
+  const r = intake as Record<string, unknown> | undefined;
   return {
-    intakeMonth: intake?.intakeMonth || "",
-    intakeDate: dateInput(intake?.intakeDate || intake?.commenceDate),
-    finalExamResultDate: dateInput(intake?.finalExamResultDate),
+    intakeMonth: intake?.intakeMonth || String(r?.intake ?? ""),
+    intakeDate: dateInput(intake?.intakeDate || intake?.commenceDate || String(r?.commencementDate ?? r?.startDate ?? "")),
+    finalExamResultDate: dateInput(intake?.finalExamResultDate || String(r?.examResultDate ?? "")),
     confermentDate: dateInput(intake?.confermentDate),
-    completionDate: dateInput(intake?.completionDate),
+    completionDate: dateInput(intake?.completionDate || String(r?.endDate ?? "")),
   };
 }

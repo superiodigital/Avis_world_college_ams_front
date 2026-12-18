@@ -22,7 +22,31 @@ export function rowsOf(response: any, ...keys: string[]): Row[] {
   throw new Error("The server returned an unexpected list response.");
 }
 const active = (r: Row) => r.status === false || ["inactive", "suspended"].includes(String(r.status).toLowerCase()) ? "Inactive" : "Active";
-const date = (v: any) => v ? String(v).slice(0, 10) : "";
+const date = (v: any) => {
+  if (!v) return "";
+  const str = String(v).trim();
+  const iso = str.match(/^(\d{4})-(\d{2})-(\d{2})/);
+  if (iso) return `${iso[3]}/${iso[2]}/${iso[1].slice(-2)}`;
+  const dmy = str.match(/^(\d{2})\/(\d{2})\/(\d{2,4})$/);
+  if (dmy) return `${dmy[1]}/${dmy[2]}/${dmy[3].slice(-2)}`;
+  const d = new Date(str);
+  if (Number.isNaN(d.getTime())) return str.slice(0, 10);
+  return `${String(d.getDate()).padStart(2, "0")}/${String(d.getMonth() + 1).padStart(2, "0")}/${String(d.getFullYear()).slice(-2)}`;
+};
+const toIsoDate = (v: any, rawFallback?: any) => {
+  const val = v || rawFallback;
+  if (!val) return "";
+  const str = String(val).trim();
+  if (/^\d{4}-\d{2}-\d{2}/.test(str)) return str;
+  const dmy = str.match(/^(\d{2})\/(\d{2})\/(\d{2,4})$/);
+  if (dmy) {
+    const yr = dmy[3].length === 2 ? (Number(dmy[3]) > 30 ? `19${dmy[3]}` : `20${dmy[3]}`) : dmy[3];
+    return `${yr}-${dmy[2]}-${dmy[1]}`;
+  }
+  const d = new Date(str);
+  if (!Number.isNaN(d.getTime())) return d.toISOString();
+  return str;
+};
 const source = new Map<string, Row>();
 if (typeof window !== "undefined") window.addEventListener("ams-session-ended", () => source.clear());
 function keep<T>(kind: string, row: Row, value: T): T { source.set(`${kind}:${idOf(row)}`, row); return value; }
@@ -74,7 +98,13 @@ export const mapStudent = (r: Row): CollegeStudent => keep("students", r, {
   ...r, id: idOf(r), studentId: r.studentcontractid || "", name: r.name || "", avatar: assetUrl(r.image || r.studentImage || r.profilePic),
   email: r.email || "", phone: r.phone || r.mobile || "", course: textOf(r.course), courseCode: r.course?.code || r.course?.courseCode || "",
   passportOrNric: r.passportOrNric || r.passport || r.nric || "",
-  admissionDate: r.admissionDate || r.intakeDate || "",
+  admissionDate: date(r.admissionDate || r.intakeDate || r.commencementDate),
+  enrollmentDate: date(r.enrollmentDate || r.createdAt || r.createAt),
+  intakeDate: date(r.intakeDate || r.commencementDate || r.admissionDate),
+  finalExamResultDate: date(r.finalExamResultDate),
+  confermentDate: date(r.confermentDate),
+  completionDate: date(r.completionDate),
+  commencementDate: date(r.commencementDate || r.commenceDate || r.intakeDate || r.admissionDate),
   category: textOf(r.category), intake: r.intakeName || textOf(r.intake), status: r.studentStatus || r.status || "Enrolled", nationality: r.nationality || r.country || "",
   address: typeof r.address === "string" ? r.address : r.address?.address || "", country: r.country || r.address?.country || "",
   googleDriveLinks: (r.studentDocuments || r.documents || []).map((d: Row) => ({ id: idOf(d), title: d.name || d.type || "Document", url: d.url, category: d.type, addedDate: date(d.uploadedAt) })),
@@ -236,17 +266,22 @@ export const students: Repository<CollegeStudent> = {
     if (!scheme && v.studentType !== "Overseas") throw new Error("Select a payment scheme configured for this course.");
     const [repList, agentList] = await Promise.all([representatives.list(), agents.list()]);
     const body: Row = { ...raw, fullName: v.name, name: v.name, email: v.email, phone: v.phone, salutation: v.salutation,
+      status: creating ? "Enrolled" : (v.status || raw.status || "Enrolled"),
       studentType: v.studentType === "Local" ? "Domestic" : v.studentType, documentType: v.idType?.toLowerCase() || raw.documentType,
-      passport: v.passportNo, nric: v.nric, fin: v.finNumber, dob: v.dateOfBirth, country: v.country, nationality: v.nationality,
+      passport: v.passportNo, nric: v.nric, fin: v.finNumber, dob: toIsoDate(v.dateOfBirth, raw.dob), country: v.country, nationality: v.nationality,
       college: await collegeId(), course: course?.id || raw.course, paymentScheme: scheme ? idOf(scheme) : raw.paymentScheme,
       courseType: v.courseType, representative: repList.find(r => r.id === v.representative || r.name === v.representative)?.id || "",
       agents: agentList.find(a => a.id === v.agent || a.name === v.agent)?.id || "", agent: agentList.find(a => a.id === v.agent || a.name === v.agent)?.id || "",
-      intakeName: v.intakeName || v.intake, intake: v.intakeMonth, intakeDate: v.intakeDate, enrollmentDate: v.enrollmentDate,
-      finalExamResultDate: v.finalExamResultDate, completionDate: v.completionDate, confermentDate: v.confermentDate,
+      intakeName: v.intakeName || v.intake, intake: v.intakeMonth, intakeDate: toIsoDate(v.commencementDate || v.intakeDate, raw.intakeDate), enrollmentDate: toIsoDate(v.enrollmentDate, raw.enrollmentDate),
+      finalExamResultDate: toIsoDate(v.finalExamResultDate, raw.finalExamResultDate), completionDate: toIsoDate(v.completionDate, raw.completionDate), confermentDate: toIsoDate(v.confermentDate, raw.confermentDate),
       discount: amountOf(v.discount), totalCourseAmount: amountOf(v.totalCourseAmount ?? raw.totalCourseAmount ?? raw.totalFees ?? raw.fees), address: v.address,
       sex: v.gender || raw.sex, highestAcademicQualification: v.highestQualification || raw.highestAcademicQualification,
+      identityOrPassType: v.identityPassType || (v as Row).identityOrPassType || raw.identityOrPassType,
       studyMode: v.studyMode || raw.studyMode, peCourseTitle: v.peCourseTitle || raw.peCourseTitle, courseDeliveryMode: v.courseDeliveryMode || raw.courseDeliveryMode,
-      installment: v.paymentMethod ? (v.paymentMethod === "Installment" ? "installment" : "one-time-settlement") : raw.installment || "one-time-settlement", tenureDate: raw.tenureDate || [v.intakeDate],
+      installment: v.paymentMethod ? (v.paymentMethod === "Installment" ? "installment" : "one-time-settlement") : raw.installment || "one-time-settlement",
+      tenureDate: (v as Row).dueDate ? [(v as Row).dueDate] : (raw.tenureDate || [v.intakeDate]),
+      ...( (v as Row).dueDate ? { dueDate: (v as Row).dueDate } : {}),
+      ...( (v as Row).guardianName ? { guardianName: (v as Row).guardianName, guardianDocumentType: (v as Row).guardianDocumentType, guardianPassport: (v as Row).guardianPassport, guardianNric: (v as Row).guardianNric } : {}),
     };
     delete body._id; delete body.__v;
     let payload: Row | FormData = body;

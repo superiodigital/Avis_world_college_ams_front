@@ -20,6 +20,7 @@ import { Button } from "@/components/ui/Button";
 import { cn } from "@/lib/utils";
 
 export interface PaymentDetailsCardProps {
+  currency: string;
   receiptNo: string;
   onReceiptNoChange: (val: string) => void;
   paymentMethod: string;
@@ -47,6 +48,7 @@ export interface PaymentDetailsCardProps {
 }
 
 export const PaymentDetailsCard: React.FC<PaymentDetailsCardProps> = ({
+  currency,
   receiptNo,
   onReceiptNoChange,
   paymentMethod,
@@ -152,7 +154,7 @@ export const PaymentDetailsCard: React.FC<PaymentDetailsCardProps> = ({
             required
           />
 
-          {/* 4. One Time Settlement - SGD 0.00 */}
+          {/* 4. One Time Settlement - {currency} 0.00 */}
           <div className="space-y-1">
             <div className="flex items-center justify-between">
               <label className="text-[11px] font-bold uppercase tracking-wider text-text-secondary">
@@ -163,11 +165,11 @@ export const PaymentDetailsCard: React.FC<PaymentDetailsCardProps> = ({
                 onClick={onApplyOneTimeSettlement}
                 className="text-[10px] font-bold text-burgundy-primary hover:underline"
               >
-                Set Full (SGD {fmt(totalCourseFee)})
+                Set Full ({currency} {fmt(totalCourseFee)})
               </button>
             </div>
             <Input
-              prefix={<span className="font-mono text-xs font-bold text-text-muted">SGD</span>}
+              prefix={<span className="font-mono text-xs font-bold text-text-muted">{currency}</span>}
               value={oneTimeSettlement}
               onChange={(e) => onOneTimeSettlementChange(e.target.value)}
               placeholder="0.00"
@@ -176,16 +178,16 @@ export const PaymentDetailsCard: React.FC<PaymentDetailsCardProps> = ({
             />
           </div>
 
-          {/* 5. Payment Amount - SGD */}
+          {/* 5. Payment Amount - {currency} */}
           <div className="space-y-1">
             <div className="flex items-center justify-between">
               <label className="text-[11px] font-bold uppercase tracking-wider text-text-secondary">
                 Payment Amount <span className="text-brand-red">*</span>
               </label>
-              <span className="text-[10px] text-text-muted">Currency: SGD</span>
+              <span className="text-[10px] text-text-muted">Currency: {currency}</span>
             </div>
             <Input
-              prefix={<span className="font-mono text-xs font-bold text-burgundy-primary">SGD</span>}
+              prefix={<span className="font-mono text-xs font-bold text-burgundy-primary">{currency}</span>}
               value={paymentAmount}
               onChange={(e) => onPaymentAmountChange(e.target.value)}
               error={amountError}
@@ -233,7 +235,7 @@ export const PaymentDetailsCard: React.FC<PaymentDetailsCardProps> = ({
               {/* Agent Comm. */}
               <Input
                 label="Agent Comm."
-                prefix={<span className="font-mono text-xs font-bold text-text-muted">SGD</span>}
+                prefix={<span className="font-mono text-xs font-bold text-text-muted">{currency}</span>}
                 value={agentComm}
                 onChange={(e) => onAgentCommChange(e.target.value)}
                 placeholder="0.00"
@@ -243,7 +245,7 @@ export const PaymentDetailsCard: React.FC<PaymentDetailsCardProps> = ({
               {/* Rep Comm. */}
               <Input
                 label="Rep Comm."
-                prefix={<span className="font-mono text-xs font-bold text-text-muted">SGD</span>}
+                prefix={<span className="font-mono text-xs font-bold text-text-muted">{currency}</span>}
                 value={repComm}
                 onChange={(e) => onRepCommChange(e.target.value)}
                 placeholder="0.00"
@@ -292,7 +294,7 @@ export const PaymentDetailsCard: React.FC<PaymentDetailsCardProps> = ({
           className="w-full font-bold shadow-md shadow-burgundy-primary/20"
         >
           <CheckCircle2 className="mr-1.5 h-4 w-4" />
-          Settle Course Fee • SGD {paymentAmount || "0.00"}
+          Settle Course Fee • {currency} {paymentAmount || "0.00"}
         </Button>
       </div>
     </motion.div>

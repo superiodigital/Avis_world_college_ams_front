@@ -338,7 +338,7 @@ const PaymentsPendingComponent: React.FC = () => {
                 onClick={() => handleQuickPaySuccess(selectedCard.studentName)}
               >
                 <Download className="mr-1 h-3.5 w-3.5" />
-                Download Statement
+                View Statement
               </Button>
             </div>
           </div>

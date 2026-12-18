@@ -130,7 +130,7 @@ export const ApplicationFeesTab: React.FC<ApplicationFeesTabProps> = ({ record, 
       setIsSuccessModalOpen(true);
 
       toast.success("Application Fee Settled", {
-        description: `Receipt ${res.transaction.receiptNo} of SGD ${fmt(numAmount)} generated successfully!`,
+        description: `Receipt ${res.transaction.receiptNo} of ${record.currency} ${fmt(numAmount)} generated successfully!`,
       });
       setReceiptNo("");
       onUpdate?.();
@@ -146,7 +146,7 @@ export const ApplicationFeesTab: React.FC<ApplicationFeesTabProps> = ({ record, 
     setPaymentAmount(val.toFixed(2));
     setAmountError("");
     toast.info(`Amount set to ${label}`, {
-      description: `SGD ${fmt(val)} loaded into payment amount.`,
+      description: `${record.currency} ${fmt(val)} loaded into payment amount.`,
     });
   };
 
@@ -155,7 +155,7 @@ export const ApplicationFeesTab: React.FC<ApplicationFeesTabProps> = ({ record, 
     setOneTimeSettlement(outstandingAmount.toFixed(2));
     setPaymentAmount(outstandingAmount.toFixed(2));
     toast.success("One-Time Settlement Loaded", {
-      description: `Amount set to SGD ${fmt(outstandingAmount)}.`,
+      description: `Amount set to ${record.currency} ${fmt(outstandingAmount)}.`,
     });
   };
 
@@ -171,7 +171,7 @@ export const ApplicationFeesTab: React.FC<ApplicationFeesTabProps> = ({ record, 
           totalFee={totalFee}
           outstandingAmount={outstandingAmount}
           isSettled={isSettled}
-          currency={record.currency || "SGD"}
+          currency={record.currency}
         />
 
         {/* Column 2: Payment Details */}
@@ -192,7 +192,7 @@ export const ApplicationFeesTab: React.FC<ApplicationFeesTabProps> = ({ record, 
           remainingBalance={remainingBalance}
           outstandingAmount={outstandingAmount}
           amountError={amountError}
-          currency={record.currency || "SGD"}
+          currency={record.currency}
           onApplyOneTimeSettlement={handleApplyOneTimeSettlement}
           onApplyPresetAmount={handleApplyPresetAmount}
           onCancel={handleCancel}
